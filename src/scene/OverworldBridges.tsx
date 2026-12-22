@@ -7,6 +7,7 @@ import { PlayerState } from '../types/game';
 
 interface OverworldBridgesProps {
   state: PlayerState;
+  paused?: boolean;
 }
 
 interface BridgeData {
@@ -17,7 +18,10 @@ interface BridgeData {
   color: string;
 }
 
-export const OverworldBridges: React.FC<OverworldBridgesProps> = ({ state }) => {
+export const OverworldBridges: React.FC<OverworldBridgesProps> = ({
+  state,
+  paused = false,
+}) => {
   const pulseRefs = useRef<(THREE.Mesh | null)[]>([]);
 
   const bridges = useMemo<BridgeData[]>(() => {
@@ -49,6 +53,7 @@ export const OverworldBridges: React.FC<OverworldBridgesProps> = ({ state }) => 
   }, [state.districts, state.settings.freeRoam]);
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     bridges.forEach((b, idx) => {
       const mesh = pulseRefs.current[idx];

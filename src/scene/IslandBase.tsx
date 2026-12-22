@@ -76,14 +76,9 @@ interface IslandBaseProps {
   isDrifting: boolean;
   isFresh: boolean;
   isUnderCrisis?: boolean;
+  paused?: boolean;
 }
 
-/**
- * Grand Floating Palace Sanctuary Terrace:
- * Veined obsidian-and-gold marble deck, classical golden balustrade pillars topped
- * with warm glowing crystal lanterns, lush miniature cypress/emerald planters,
- * and a tapered crystalline filigree spire underneath!
- */
 export const IslandBase: React.FC<IslandBaseProps> = ({
   accentColor,
   ringColor,
@@ -93,6 +88,7 @@ export const IslandBase: React.FC<IslandBaseProps> = ({
   isDrifting,
   isFresh,
   isUnderCrisis = false,
+  paused = false,
 }) => {
   const outerRingRef = useRef<THREE.Mesh>(null);
   const spireCrystalRef = useRef<THREE.Mesh>(null);
@@ -101,31 +97,33 @@ export const IslandBase: React.FC<IslandBaseProps> = ({
   const tex = useMemo(() => getProceduralTextures(), []);
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (outerRingRef.current) {
-      outerRingRef.current.rotation.z = t * (isUnderCrisis ? 2.2 : isDrifting ? 1.1 : 0.28);
+      outerRingRef.current.rotation.z = t * (isUnderCrisis ? 0.55 : isDrifting ? 0.75 : 0.22);
     }
     if (spireCrystalRef.current) {
-      spireCrystalRef.current.rotation.y = t * 0.7;
+      spireCrystalRef.current.rotation.y = t * 0.55;
     }
     if (crisisBeaconRef.current) {
-      const s = 1 + Math.sin(t * 9) * 0.16;
+      // Calm 0.5Hz breathing amber-rose aura (no jarring strobe!)
+      const s = 1 + Math.sin(t * 2.8) * 0.06;
       crisisBeaconRef.current.scale.set(s, s, 1);
     }
   });
 
   const activeRingColor = isUnderCrisis ? '#F43F5E' : ringColor;
   const rimIntensity = isUnderCrisis
-    ? 2.4
+    ? 1.65
     : isSelected
-      ? 1.7
+      ? 1.55
       : isHovered
         ? 1.35
         : isLocked
           ? 0.15
           : isDrifting
-            ? 1.45
-            : 0.9;
+            ? 1.35
+            : 0.85;
 
   const pillarAngles = [0, 1, 2, 3, 4, 5].map((i) => (i * Math.PI) / 3);
 
@@ -258,14 +256,14 @@ export const IslandBase: React.FC<IslandBaseProps> = ({
         />
       </mesh>
 
-      {/* Crisis Emergency Beacon Ring */}
+      {/* Crisis Emergency Beacon Ring (calm breathing glow) */}
       {isUnderCrisis && (
         <mesh ref={crisisBeaconRef} position={[0, 1.38, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[2.0, 0.055, 10, 36]} />
+          <torusGeometry args={[2.0, 0.048, 10, 36]} />
           <meshStandardMaterial
             color="#F43F5E"
             emissive="#F43F5E"
-            emissiveIntensity={2.4}
+            emissiveIntensity={1.6}
           />
         </mesh>
       )}

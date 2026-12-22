@@ -22,6 +22,7 @@ import { useGame } from '../store/useGameStore';
 interface TopBarProps {
   totalDueCount: number;
   crisisActive: boolean;
+  isPracticing?: boolean;
   onToggleCrisis: () => void;
   onOpenBosses: () => void;
   onOpenInterview: () => void;
@@ -39,6 +40,7 @@ interface TopBarProps {
 export const TopBar: React.FC<TopBarProps> = ({
   totalDueCount,
   crisisActive,
+  isPracticing = false,
   onToggleCrisis,
   onOpenBosses,
   onOpenInterview,
@@ -216,7 +218,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           }}
           className={`px-2 py-1.5 rounded-xl text-[11px] font-semibold flex items-center gap-1 transition-all ${
             totalDueCount > 0
-              ? 'bg-amber-500/25 border border-amber-400/60 text-amber-200 animate-pulse'
+              ? `bg-amber-500/25 border border-amber-400/60 text-amber-200 ${isPracticing ? '' : 'animate-pulse'}`
               : 'bg-slate-800/75 hover:bg-slate-700/80 text-slate-200'
           }`}
           title="SM-2 Active Recall Mission"

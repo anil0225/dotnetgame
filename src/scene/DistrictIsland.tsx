@@ -18,6 +18,7 @@ interface DistrictIslandProps {
   celebrateKey: number;
   actionPulse: number;
   isUnderCrisis: boolean;
+  paused?: boolean;
   onSelect: () => void;
 }
 
@@ -32,6 +33,7 @@ export const DistrictIsland: React.FC<DistrictIslandProps> = ({
   celebrateKey,
   actionPulse,
   isUnderCrisis,
+  paused = false,
   onSelect,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
@@ -42,10 +44,13 @@ export const DistrictIsland: React.FC<DistrictIslandProps> = ({
   const isDrifting = health.status === 'drifting' || health.status === 'fading';
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (groupRef.current) {
       const hoverBoost = hovered && !isSelected ? 0.25 : 0;
-      const bob = Math.sin(t * 1.1 + district.order * 0.9) * 0.08;
+      // Calmer gentle float when zoomed into a district so the stage feels steady
+      const bobAmp = anyDistrictSelected ? 0.03 : 0.08;
+      const bob = Math.sin(t * 1.1 + district.order * 0.9) * bobAmp;
       groupRef.current.position.y = THREE.MathUtils.lerp(
         groupRef.current.position.y,
         district.position[1] + bob + hoverBoost,
@@ -92,6 +97,7 @@ export const DistrictIsland: React.FC<DistrictIslandProps> = ({
         isDrifting={isDrifting}
         isFresh={isFresh}
         isUnderCrisis={isUnderCrisis}
+        paused={paused}
       />
 
       {/* Bespoke Multi-Part Realistic 3D Runtime Figure */}
@@ -102,6 +108,7 @@ export const DistrictIsland: React.FC<DistrictIslandProps> = ({
         isSelected={isSelected}
         isLocked={isLocked && !isUnderCrisis}
         actionPulse={isSelected ? actionPulse : 0}
+        paused={paused}
       />
 
       {/* Celebratory 3D Spark Burst when earning XP on this island */}

@@ -8,7 +8,7 @@ import { SimProps } from './Tier1Simulators';
 /* ============================================================================
  * 4. LINQ FACTORY — Industrial Hazard-Striped Slat Conveyor + Laser Scanner + Operator
  * ============================================================================ */
-export const LinqFactorySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const LinqFactorySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const rollerRefs = useRef<(THREE.Mesh | null)[]>([]);
   const itemRefs = useRef<(THREE.Group | null)[]>([]);
   const pressHeadRef = useRef<THREE.Mesh>(null);
@@ -17,6 +17,7 @@ export const LinqFactorySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
   const isPaused = cue === 'linq-idle' && actionPulse === 0;
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (!isPaused) {
       rollerRefs.current.forEach((r) => {
@@ -167,6 +168,7 @@ export const LinqFactorySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );
@@ -175,7 +177,7 @@ export const LinqFactorySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
 /* ============================================================================
  * 5. ASYNC HARBOR — Rippled Ocean + Sculpted Cargo Ships + Lighthouse + Harbor Master NPC
  * ============================================================================ */
-export const AsyncHarborSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const AsyncHarborSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const ship1Ref = useRef<THREE.Group>(null);
   const ship2Ref = useRef<THREE.Group>(null);
   const beaconBeamRef = useRef<THREE.Group>(null);
@@ -197,22 +199,26 @@ export const AsyncHarborSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
   const isYield = cue === 'async-yield' && actionPulse % 2 === 0;
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
-    if (beaconBeamRef.current) beaconBeamRef.current.rotation.y = t * 1.9;
+    if (beaconBeamRef.current) beaconBeamRef.current.rotation.y = t * 1.4;
     if (ship1Ref.current) {
-      const targetX = isYield ? -0.45 : -0.45 + ((Math.sin(t * 1.2) + 1) / 2) * 0.94;
+      // During async-yield, Ship 1 returns cleanly to the pier to serve the next request while I/O waits offshore!
+      const targetX = isYield ? -0.58 : -0.5 + ((Math.sin(t * 1.15) + 1) / 2) * 1.02;
       ship1Ref.current.position.x = THREE.MathUtils.lerp(ship1Ref.current.position.x, targetX, 0.08);
-      ship1Ref.current.position.y = 0.22 + Math.sin(t * 3.1) * 0.03;
-      ship1Ref.current.rotation.z = Math.sin(t * 2.4) * 0.05;
+      ship1Ref.current.position.y = 0.22 + Math.sin(t * 2.6) * 0.025;
+      ship1Ref.current.rotation.z = Math.sin(t * 2.1) * 0.04;
     }
     if (ship2Ref.current) {
-      ship2Ref.current.position.x = -0.42 + ((Math.cos(t * 1.2) + 1) / 2) * 0.92;
-      ship2Ref.current.position.y = 0.22 + Math.cos(t * 3.1) * 0.03;
-      ship2Ref.current.rotation.z = Math.cos(t * 2.4) * 0.05;
+      ship2Ref.current.position.x = -0.45 + ((Math.cos(t * 1.15) + 1) / 2) * 0.96;
+      ship2Ref.current.position.y = 0.22 + Math.cos(t * 2.6) * 0.025;
+      ship2Ref.current.rotation.z = Math.cos(t * 2.1) * 0.04;
     }
     if (buoyRef.current) {
-      buoyRef.current.position.y = 0.24 + Math.sin(t * 3.6) * 0.05;
-      buoyRef.current.rotation.z = Math.sin(t * 2) * 0.08;
+      buoyRef.current.position.y = 0.24 + Math.sin(t * 3.1) * 0.045;
+      buoyRef.current.rotation.z = Math.sin(t * 1.8) * 0.06;
+      const buoyS = isYield ? 1.16 + Math.sin(t * 5) * 0.05 : 1.0;
+      buoyRef.current.scale.setScalar(THREE.MathUtils.lerp(buoyRef.current.scale.x, buoyS, 0.12));
     }
   });
 
@@ -323,6 +329,7 @@ export const AsyncHarborSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
           scale={0.44}
           pose="working"
           holdTablet
+          paused={paused}
         />
       </group>
 
@@ -368,7 +375,7 @@ export const AsyncHarborSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
 /* ============================================================================
  * 6. DI HUB — Tokamak Reactor + Textured Server Rack Scoped Domes + Operator
  * ============================================================================ */
-export const DiHubSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const DiHubSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const reactorRing1 = useRef<THREE.Mesh>(null);
   const reactorRing2 = useRef<THREE.Mesh>(null);
   const dronesRef = useRef<THREE.Group>(null);
@@ -378,19 +385,22 @@ export const DiHubSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) =
   const isCaptive = cue === 'di-captive' || actionPulse % 2 === 1;
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (reactorRing1.current) {
-      reactorRing1.current.rotation.x = t * 1.1;
-      reactorRing1.current.rotation.y = t * 0.7;
+      reactorRing1.current.rotation.x = t * 0.9;
+      reactorRing1.current.rotation.y = t * 0.6;
     }
     if (reactorRing2.current) {
-      reactorRing2.current.rotation.z = -t * 1.3;
-      reactorRing2.current.rotation.x = t * 0.5;
+      reactorRing2.current.rotation.z = -t * 1.1;
+      reactorRing2.current.rotation.x = t * 0.45;
     }
-    if (dronesRef.current) dronesRef.current.rotation.y = t * 1.1;
+    if (dronesRef.current) dronesRef.current.rotation.y = t * 0.9;
     if (alarmRef.current) {
-      const s = 1 + Math.sin(t * 9) * 0.14;
-      alarmRef.current.scale.set(s, s, 1);
+      const targetS = isCaptive ? 1 + Math.sin(t * 4) * 0.08 : 0.001;
+      const nextS = THREE.MathUtils.lerp(alarmRef.current.scale.x, targetS, 0.14);
+      alarmRef.current.scale.set(nextS, nextS, 1);
+      alarmRef.current.visible = nextS > 0.02;
     }
   });
 
@@ -481,12 +491,10 @@ export const DiHubSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) =
         ))}
       </group>
 
-      {isCaptive && (
-        <mesh ref={alarmRef} position={[0, 1.14, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.82, 0.055, 10, 32]} />
-          <meshStandardMaterial color="#F43F5E" emissive="#F43F5E" emissiveIntensity={2.3} />
-        </mesh>
-      )}
+      <mesh ref={alarmRef} position={[0, 1.14, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.001, 0.001, 1]} visible={false}>
+        <torusGeometry args={[0.82, 0.052, 10, 32]} />
+        <meshStandardMaterial color="#F43F5E" emissive="#F43F5E" emissiveIntensity={1.9} />
+      </mesh>
 
       <HumanoidEngineer
         position={[0.32, 0.02, 0.95]}
@@ -499,6 +507,7 @@ export const DiHubSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) =
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );
@@ -507,7 +516,7 @@ export const DiHubSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) =
 /* ============================================================================
  * 7. DESIGN PATTERNS STUDIO — Engraved Brass Astrolabe Orrery + Snapping Shells + Architect
  * ============================================================================ */
-export const DesignPatternsSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const DesignPatternsSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const coreRef = useRef<THREE.Mesh>(null);
   const gearRef = useRef<THREE.Group>(null);
   const shell1Ref = useRef<THREE.Mesh>(null);
@@ -519,24 +528,31 @@ export const DesignPatternsSim: React.FC<SimProps> = ({ cue, accent, actionPulse
   const isStrategy = cue === 'pattern-strategy';
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (coreRef.current) {
-      coreRef.current.rotation.y = t * 1.1;
-      coreRef.current.position.y = 1.08 + Math.sin(t * 2.2) * 0.06;
+      coreRef.current.rotation.y = t * 1.05;
+      coreRef.current.position.y = 1.08 + Math.sin(t * 2.0) * 0.05;
+      const coreS = isStrategy ? 1.24 : 1.0;
+      coreRef.current.scale.setScalar(THREE.MathUtils.lerp(coreRef.current.scale.x, coreS, 0.12));
     }
-    if (gearRef.current) gearRef.current.rotation.y = -t * 0.55;
+    if (gearRef.current) gearRef.current.rotation.y = -t * 0.5;
     if (shell1Ref.current) {
-      shell1Ref.current.rotation.x = t * 0.85;
-      shell1Ref.current.rotation.y = t * 0.6;
+      shell1Ref.current.rotation.x = t * 0.8;
+      shell1Ref.current.rotation.y = t * 0.55;
+      const s1 = isDecorator ? 1.18 : 0.92;
+      shell1Ref.current.scale.setScalar(THREE.MathUtils.lerp(shell1Ref.current.scale.x, s1, 0.12));
     }
     if (shell2Ref.current) {
-      shell2Ref.current.rotation.z = -t * 0.72;
-      shell2Ref.current.rotation.y = -t * 0.5;
+      shell2Ref.current.rotation.z = -t * 0.68;
+      shell2Ref.current.rotation.y = -t * 0.45;
+      const s2 = isDecorator ? 1.22 : 0.9;
+      shell2Ref.current.scale.setScalar(THREE.MathUtils.lerp(shell2Ref.current.scale.x, s2, 0.12));
     }
     if (batonRef.current) {
-      const u = (t * 0.7) % 1;
+      const u = (t * 0.65) % 1;
       batonRef.current.position.x = -0.95 + u * 1.9;
-      batonRef.current.position.y = 0.52 + Math.abs(Math.sin(u * Math.PI * 3)) * 0.18;
+      batonRef.current.position.y = 0.52 + Math.abs(Math.sin(u * Math.PI * 3)) * 0.16;
     }
   });
 
@@ -574,17 +590,17 @@ export const DesignPatternsSim: React.FC<SimProps> = ({ cue, accent, actionPulse
         />
       </mesh>
 
-      <mesh ref={shell1Ref} position={[0, 1.08, -0.15]} scale={isDecorator ? 1.15 : 0.96}>
+      <mesh ref={shell1Ref} position={[0, 1.08, -0.15]}>
         <torusGeometry args={[0.56, 0.036, 12, 36]} />
         <meshStandardMaterial
           color="#A855F7"
           emissive="#A855F7"
-          emissiveIntensity={isDecorator ? 1.8 : 0.75}
+          emissiveIntensity={isDecorator ? 1.7 : 0.75}
           metalness={0.65}
           roughness={0.2}
         />
       </mesh>
-      <mesh ref={shell2Ref} position={[0, 1.08, -0.15]} scale={isDecorator ? 1.18 : 0.96}>
+      <mesh ref={shell2Ref} position={[0, 1.08, -0.15]}>
         <torusGeometry args={[0.74, 0.028, 12, 36]} />
         <meshStandardMaterial
           color="#10B981"
@@ -629,6 +645,7 @@ export const DesignPatternsSim: React.FC<SimProps> = ({ cue, accent, actionPulse
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );

@@ -26,6 +26,8 @@ interface WorldCanvasProps {
   overworldPreset: OverworldCameraPreset;
   activeVisualCue: string;
   autoOrbit: boolean;
+  calmMode: boolean;
+  viewportSplitRatio: number;
   cameraResetKey: number;
   celebrateKey: number;
   actionPulse: number;
@@ -47,6 +49,7 @@ interface CameraRigProps {
   selectedDistrictId: DistrictId | null;
   overworldPreset: OverworldCameraPreset;
   autoOrbit: boolean;
+  viewportSplitRatio: number;
   cameraResetKey: number;
 }
 
@@ -54,6 +57,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
   selectedDistrictId,
   overworldPreset,
   autoOrbit,
+  viewportSplitRatio,
   cameraResetKey,
 }) => {
   const controlsRef = useRef<OrbitControlsImpl>(null);
@@ -76,12 +80,13 @@ const CameraRig: React.FC<CameraRigProps> = ({
 
     const [x, y, z] = district.position;
     const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
-    const xOffset = isDesktop ? 1.25 : 0;
+    // Dynamically center the island inside the visible left pane when split (50/50 or 45/55), or dead-center when full-screen / Peek 3D
+    const xOffset = isDesktop && viewportSplitRatio > 0 ? viewportSplitRatio * 3.9 : 0;
 
     goalTarget.current.set(x + xOffset, y + 0.88, z);
-    goalPos.current.set(x + xOffset + 2.1, y + 3.1, z + 5.75);
+    goalPos.current.set(x + xOffset + 2.0, y + 3.15, z + 6.1);
     isTransitioning.current = true;
-  }, [selectedDistrictId, overworldPreset, cameraResetKey]);
+  }, [selectedDistrictId, overworldPreset, viewportSplitRatio, cameraResetKey]);
 
   useFrame(() => {
     if (!isTransitioning.current || !controlsRef.current) return;
@@ -103,7 +108,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
       enableDamping
       dampingFactor={0.07}
       autoRotate={autoOrbit}
-      autoRotateSpeed={1.15}
+      autoRotateSpeed={0.55}
       minDistance={3.2}
       maxDistance={42}
       maxPolarAngle={Math.PI / 2 - 0.06}
@@ -121,6 +126,8 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
   overworldPreset,
   activeVisualCue,
   autoOrbit,
+  calmMode,
+  viewportSplitRatio,
   cameraResetKey,
   celebrateKey,
   actionPulse,
@@ -227,16 +234,18 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
               factor={3.4}
               saturation={0.35}
               fade
-              speed={0.4}
+              speed={calmMode ? 0 : 0.35}
             />
-            <Sparkles
-              count={130}
-              scale={[34, 13, 28]}
-              size={2.6}
-              speed={0.32}
-              opacity={0.6}
-              color="#FDE68A"
-            />
+            {!calmMode && (
+              <Sparkles
+                count={viewportSplitRatio > 0 ? 60 : 120}
+                scale={[34, 13, 28]}
+                size={2.4}
+                speed={0.28}
+                opacity={viewportSplitRatio > 0 ? 0.3 : 0.55}
+                color="#FDE68A"
+              />
+            )}
           </>
         )}
 
@@ -256,10 +265,14 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
         />
 
         {/* Energy Bridges Between Prerequisite Districts */}
-        <OverworldBridges state={state} />
+        <OverworldBridges state={state} paused={calmMode} />
 
         {/* Flying Articulated 3D Cyber-Architect Explorer Avatar */}
-        <ExplorerAvatar targetPosition={explorerTarget} celebrateKey={celebrateKey} />
+        <ExplorerAvatar
+          targetPosition={explorerTarget}
+          celebrateKey={celebrateKey}
+          paused={calmMode}
+        />
 
         {/* 12 Floating Detailed .NET Runtime Districts */}
         {DISTRICTS.map((district) => {
@@ -279,6 +292,7 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
               celebrateKey={celebrateKey}
               actionPulse={actionPulse}
               isUnderCrisis={crisisDistrictId === district.id}
+              paused={calmMode}
               onSelect={() => onSelectDistrict(district.id)}
             />
           );
@@ -288,6 +302,7 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
           selectedDistrictId={crisisDistrictId || selectedDistrictId}
           overworldPreset={overworldPreset}
           autoOrbit={autoOrbit}
+          viewportSplitRatio={viewportSplitRatio}
           cameraResetKey={cameraResetKey}
         />
       </Canvas>

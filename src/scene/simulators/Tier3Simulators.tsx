@@ -8,27 +8,41 @@ import { SimProps } from './Tier1Simulators';
 /* ============================================================================
  * 8. CLR STACK & GC ISLAND — Textured Glass Stack Skyscraper + Server Vaults + Twin-Rotor GC Mech
  * ============================================================================ */
-export const ClrGcIslandSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const ClrGcIslandSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const droneRef = useRef<THREE.Group>(null);
   const rotorLRef = useRef<THREE.Mesh>(null);
   const rotorRRef = useRef<THREE.Mesh>(null);
   const deadNodeRef = useRef<THREE.Mesh>(null);
+  const gen1NodeRef = useRef<THREE.Mesh>(null);
   const tex = useMemo(() => getProceduralTextures(), []);
 
   const isLoh = cue === 'gc-loh';
   const isSweep = cue === 'gc-sweep' || actionPulse % 2 === 1;
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (droneRef.current) {
-      droneRef.current.position.x = 0.22 + Math.sin(t * 1.25) * 0.72;
-      droneRef.current.position.y = 1.62 + Math.sin(t * 3.1) * 0.08;
-      droneRef.current.rotation.z = -Math.cos(t * 1.25) * 0.14;
+      const goalX = isSweep ? -0.18 : isLoh ? 0.95 : 0.24 + Math.sin(t * 0.95) * 0.65;
+      const goalY = isSweep ? 1.46 + Math.sin(t * 3.5) * 0.04 : 1.66 + Math.sin(t * 2.6) * 0.07;
+      droneRef.current.position.x = THREE.MathUtils.lerp(droneRef.current.position.x, goalX, 0.09);
+      droneRef.current.position.y = THREE.MathUtils.lerp(droneRef.current.position.y, goalY, 0.09);
+      droneRef.current.rotation.z = THREE.MathUtils.lerp(
+        droneRef.current.rotation.z,
+        isSweep ? 0 : -Math.cos(t * 0.95) * 0.1,
+        0.1
+      );
     }
-    if (rotorLRef.current) rotorLRef.current.rotation.z = 0.25 + Math.sin(t * 7.5) * 0.35;
-    if (rotorRRef.current) rotorRRef.current.rotation.z = -0.25 - Math.sin(t * 7.5) * 0.35;
+    if (rotorLRef.current) rotorLRef.current.rotation.z = 0.25 + Math.sin(t * 6.5) * 0.32;
+    if (rotorRRef.current) rotorRRef.current.rotation.z = -0.25 - Math.sin(t * 6.5) * 0.32;
     if (deadNodeRef.current) {
-      deadNodeRef.current.scale.setScalar(isSweep ? Math.max(0.05, 1 - ((t * 0.8) % 1)) : 1);
+      const targetS = isSweep ? 0.05 : 1;
+      const nextS = THREE.MathUtils.lerp(deadNodeRef.current.scale.x, targetS, 0.08);
+      deadNodeRef.current.scale.setScalar(nextS);
+    }
+    if (gen1NodeRef.current) {
+      const promoS = isSweep ? 1.24 : 1;
+      gen1NodeRef.current.scale.setScalar(THREE.MathUtils.lerp(gen1NodeRef.current.scale.x, promoS, 0.1));
     }
   });
 
@@ -90,7 +104,7 @@ export const ClrGcIslandSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
           <boxGeometry args={[0.5, 0.03, 0.74]} />
           <meshStandardMaterial color="#A855F7" emissive="#A855F7" emissiveIntensity={1.2} />
         </mesh>
-        <mesh position={[0, 0.84, 0]}>
+        <mesh ref={gen1NodeRef} position={[0, 0.84, 0]}>
           <boxGeometry args={[0.22, 0.22, 0.22]} />
           <meshStandardMaterial color="#C084FC" emissive="#A855F7" emissiveIntensity={0.95} />
         </mesh>
@@ -201,6 +215,7 @@ export const ClrGcIslandSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );
@@ -209,7 +224,7 @@ export const ClrGcIslandSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
 /* ============================================================================
  * 9. CONCURRENCY & CHANNELS FOUNDRY — Hazard Blast Gate + Dual Pods + Brass-Flanged Glass Channel
  * ============================================================================ */
-export const ConcurrencyFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const ConcurrencyFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const gateRef = useRef<THREE.Mesh>(null);
   const trainLRef = useRef<THREE.Group>(null);
   const trainRRef = useRef<THREE.Group>(null);
@@ -221,9 +236,11 @@ export const ConcurrencyFoundrySim: React.FC<SimProps> = ({ cue, accent, actionP
   const isFull = cue === 'con-channel';
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (gateRef.current) {
-      gateRef.current.position.y = isLock ? 0.42 : 0.65 + Math.sin(t * 2.2) * 0.22;
+      const targetY = isLock ? 0.42 : 0.72 + Math.sin(t * 1.8) * 0.16;
+      gateRef.current.position.y = THREE.MathUtils.lerp(gateRef.current.position.y, targetY, 0.14);
     }
     if (trainLRef.current && trainRRef.current) {
       const stopDist = isRace ? 0.28 : 0.62;
@@ -345,6 +362,7 @@ export const ConcurrencyFoundrySim: React.FC<SimProps> = ({ cue, accent, actionP
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );
@@ -353,18 +371,27 @@ export const ConcurrencyFoundrySim: React.FC<SimProps> = ({ cue, accent, actionP
 /* ============================================================================
  * 10. ASP.NET CORE GATEWAY — Security Highway Arches + Swept-Wing HTTP Shuttle + Hangar
  * ============================================================================ */
-export const AspNetGatewaySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const AspNetGatewaySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const shuttleRef = useRef<THREE.Group>(null);
   const tex = useMemo(() => getProceduralTextures(), []);
 
   const shortCircuit = cue === 'asp-shortcircuit' || actionPulse % 2 === 1;
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (shuttleRef.current) {
-      const span = shortCircuit ? 0.42 : 1.05;
-      shuttleRef.current.position.z = -span + ((Math.sin(t * 2.1) + 1) / 2) * (span * 2);
-      shuttleRef.current.position.y = 0.56 + Math.sin(t * 4.5) * 0.03;
+      const u = (t * 0.55) % 1;
+      if (shortCircuit) {
+        const z =
+          u < 0.5
+            ? THREE.MathUtils.lerp(-1.12, -0.38, u * 2)
+            : THREE.MathUtils.lerp(-0.38, -1.12, (u - 0.5) * 2);
+        shuttleRef.current.position.z = z;
+      } else {
+        shuttleRef.current.position.z = THREE.MathUtils.lerp(-1.15, 1.15, u);
+      }
+      shuttleRef.current.position.y = 0.56 + Math.sin(t * 3.5) * 0.025;
     }
   });
 
@@ -454,6 +481,7 @@ export const AspNetGatewaySim: React.FC<SimProps> = ({ cue, accent, actionPulse 
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );
@@ -462,7 +490,7 @@ export const AspNetGatewaySim: React.FC<SimProps> = ({ cue, accent, actionPulse 
 /* ============================================================================
  * 11. EF CORE DATA VAULT — Armored Bank Vault Door + Textured SQL Server Stack + Operator
  * ============================================================================ */
-export const EfCoreVaultSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const EfCoreVaultSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const wheelRef = useRef<THREE.Group>(null);
   const stackRef = useRef<THREE.Group>(null);
   const beamRef = useRef<THREE.Mesh>(null);
@@ -472,6 +500,7 @@ export const EfCoreVaultSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
   const trackSave = cue === 'ef-track-save';
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (wheelRef.current) wheelRef.current.rotation.z = t * 0.9;
     if (stackRef.current) stackRef.current.rotation.y = t * 0.45;
@@ -554,6 +583,7 @@ export const EfCoreVaultSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );
@@ -562,7 +592,7 @@ export const EfCoreVaultSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
 /* ============================================================================
  * 12. ZERO-ALLOC EXPRESS — Maglev Viaduct + Sculpted Nose Bullet Train + AOT Turbine
  * ============================================================================ */
-export const ZeroAllocExpressSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const ZeroAllocExpressSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const trainRef = useRef<THREE.Group>(null);
   const turbineRef = useRef<THREE.Group>(null);
   const tex = useMemo(() => getProceduralTextures(), []);
@@ -582,6 +612,7 @@ export const ZeroAllocExpressSim: React.FC<SimProps> = ({ cue, accent, actionPul
   const isAot = cue === 'za-aot' || actionPulse % 2 === 1;
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (trainRef.current) {
       trainRef.current.position.x = Math.sin(t * (isAot ? 2.4 : 1.55)) * 0.58;
@@ -680,6 +711,7 @@ export const ZeroAllocExpressSim: React.FC<SimProps> = ({ cue, accent, actionPul
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );

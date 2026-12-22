@@ -90,6 +90,7 @@ interface CodeBlockProps {
   selectedLineIndex?: number | null; // 0-based
   onSelectLine?: (lineIndex: number) => void;
   highlightBugIndex?: number | null;
+  comfortable?: boolean;
 }
 
 export const CodeBlock: React.FC<CodeBlockProps> = ({
@@ -99,13 +100,18 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
   selectedLineIndex = null,
   onSelectLine,
   highlightBugIndex = null,
+  comfortable = false,
 }) => {
   const lines = code.split('\n');
   const activeSet = new Set(activeLines);
 
   return (
-    <div className="rounded-xl bg-[#070C1A] border border-slate-800/90 overflow-x-auto font-mono text-[12px] leading-relaxed">
-      <div className="py-2 min-w-max">
+    <div
+      className={`rounded-xl bg-[#070C1A] border border-slate-800/90 overflow-x-auto font-mono leading-relaxed ${
+        comfortable ? 'text-[13px]' : 'text-[12px]'
+      }`}
+    >
+      <div className="py-2.5 min-w-max">
         {lines.map((line, idx) => {
           const lineNum = idx + 1;
           const isActive = activeSet.has(lineNum);
@@ -116,7 +122,9 @@ export const CodeBlock: React.FC<CodeBlockProps> = ({
             <div
               key={idx}
               onClick={() => selectableLines && onSelectLine?.(idx)}
-              className={`flex items-start px-3 py-0.5 transition-colors ${
+              className={`flex items-start px-3 transition-colors ${
+                comfortable ? 'py-1' : 'py-0.5'
+              } ${
                 selectableLines ? 'cursor-pointer hover:bg-purple-500/15' : ''
               } ${
                 isBugSolved

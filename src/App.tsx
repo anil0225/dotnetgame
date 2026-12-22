@@ -14,7 +14,11 @@ import { GameProvider, useGame } from './store/useGameStore';
 import { DistrictId } from './types/game';
 import { TopBar } from './components/TopBar';
 import { OverworldHud } from './components/OverworldHud';
-import { DistrictWorkspace } from './components/DistrictWorkspace';
+import {
+  DistrictWorkspace,
+  PracticeLayout,
+  WorkspaceTab,
+} from './components/DistrictWorkspace';
 import { CrisisHud } from './components/CrisisHud';
 import { SnapshotModal } from './components/SnapshotModal';
 import { RecallModal } from './components/RecallModal';
@@ -39,11 +43,16 @@ const GameShell: React.FC = () => {
   const { state, dispatch, effectiveNow } = useGame();
 
   const [selectedDistrictId, setSelectedDistrictId] = useState<DistrictId | null>(null);
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('visualize');
+  const [practiceLayout, setPracticeLayout] = useState<PracticeLayout>('focus');
+  const [peek3D, setPeek3D] = useState(false);
+
   const [overworldPreset, setOverworldPreset] = useState<OverworldCameraPreset>('all');
   const [simStepIndex, setSimStepIndex] = useState(0);
   const [autoOrbit, setAutoOrbit] = useState(false);
   const [cameraResetKey, setCameraResetKey] = useState(0);
   const [celebrateKey, setCelebrateKey] = useState(0);
+  const [isCelebrating, setIsCelebrating] = useState(false);
   const [actionPulse, setActionPulse] = useState(0);
 
   // 3D Production Crisis Defense Arcade State
@@ -77,10 +86,15 @@ const GameShell: React.FC = () => {
     null
   );
 
+  // Brief 2.2s celebration wake-up on XP earn so the 3D island rewards the learner then returns to calm!
   const prevXpRef = useRef(state.xp);
   useEffect(() => {
     if (state.xp > prevXpRef.current) {
       setCelebrateKey((k) => k + 1);
+      setIsCelebrating(true);
+      const t = window.setTimeout(() => setIsCelebrating(false), 2200);
+      prevXpRef.current = state.xp;
+      return () => window.clearTimeout(t);
     }
     prevXpRef.current = state.xp;
   }, [state.xp]);
@@ -111,7 +125,9 @@ const GameShell: React.FC = () => {
     setCrisisFinished(false);
     setCrisisActive(true);
     setSelectedDistrictId(null);
-    setAutoOrbit(true);
+    setPeek3D(false);
+    // Keep camera calm & steady during Crisis triage (no disorienting auto-spin!)
+    setAutoOrbit(false);
     sfx.unlock();
   };
 
@@ -174,7 +190,6 @@ const GameShell: React.FC = () => {
     }, 0);
   }, [state, effectiveNow]);
 
-  // Recommended next district for primary "Warp to ..." CTA
   const recommendedDistrict = useMemo(() => {
     const nextUnmastered = DISTRICTS.find((d) => {
       const prog = state.districts[d.id];
@@ -190,6 +205,34 @@ const GameShell: React.FC = () => {
     : selectedDistrict
       ? selectedDistrict.simulatorSteps[simStepIndex]?.visualCue || 'idle'
       : 'idle';
+
+  // Derive context-adaptive stage mode & 3D calm/split state
+  const stageMode: 'overworld' | 'simulator' | 'practice' | 'crisis' = crisisActive
+    ? 'crisis'
+    : !selectedDistrict
+      ? 'overworld'
+      : workspaceTab === 'visualize'
+        ? 'simulator'
+        : 'practice';
+
+  const isFocusScrim =
+    stageMode === 'practice' && practiceLayout === 'focus' && !peek3D;
+  const calmMode = isFocusScrim && !isCelebrating;
+
+  const viewportSplitRatio =
+    stageMode === 'crisis'
+      ? 0.52
+      : stageMode === 'simulator' ||
+          (stageMode === 'practice' && practiceLayout === 'split' && !peek3D)
+        ? 0.5
+        : 0;
+
+  const show3DStageLegend =
+    !crisisActive &&
+    Boolean(selectedDistrict) &&
+    (stageMode === 'simulator' ||
+      (stageMode === 'practice' && practiceLayout === 'split') ||
+      peek3D);
 
   const handleSelectDistrict = (id: DistrictId) => {
     if (crisisActive) return;
@@ -208,6 +251,8 @@ const GameShell: React.FC = () => {
         () => {
           dispatch({ type: 'TOGGLE_FREE_ROAM' });
           setSelectedDistrictId(id);
+          setWorkspaceTab('visualize');
+          setPeek3D(false);
           setSimStepIndex(0);
           setActionPulse(0);
           sfx.unlock();
@@ -218,6 +263,8 @@ const GameShell: React.FC = () => {
 
     sfx.step();
     setSelectedDistrictId(id);
+    setWorkspaceTab('visualize');
+    setPeek3D(false);
     setSimStepIndex(0);
     setActionPulse(0);
   };
@@ -239,14 +286,16 @@ const GameShell: React.FC = () => {
 
   return (
     <div className="w-screen h-screen relative overflow-hidden bg-[#0B091D] select-none">
-      {/* Fullscreen Interactive 3D Memory Palace */}
+      {/* Fullscreen Interactive 3D Memory Palace (automatically calms during Focus practice!) */}
       <WorldCanvas
         state={state}
         effectiveNow={effectiveNow}
         selectedDistrictId={selectedDistrictId}
         overworldPreset={overworldPreset}
         activeVisualCue={activeVisualCue}
-        autoOrbit={autoOrbit}
+        autoOrbit={autoOrbit && !calmMode}
+        calmMode={calmMode}
+        viewportSplitRatio={viewportSplitRatio}
         cameraResetKey={cameraResetKey}
         celebrateKey={celebrateKey}
         actionPulse={actionPulse}
@@ -254,10 +303,22 @@ const GameShell: React.FC = () => {
         onSelectDistrict={handleSelectDistrict}
       />
 
+      {/* Calm Dimmed & Softly Blurred Backdrop Scrim in Practice Focus Mode */}
+      <div
+        className={`fixed inset-0 z-10 pointer-events-none transition-all duration-500 ${
+          isFocusScrim
+            ? isCelebrating
+              ? 'bg-[#070B16]/52 backdrop-blur-[2px]'
+              : 'bg-[#070B16]/82 backdrop-blur-[6px]'
+            : 'bg-transparent backdrop-blur-0'
+        }`}
+      />
+
       {/* Top Navigation & Progress HUD */}
       <TopBar
         totalDueCount={totalDueCount}
         crisisActive={crisisActive}
+        isPracticing={stageMode === 'practice' || stageMode === 'crisis'}
         onToggleCrisis={() => (crisisActive ? exitCrisis() : startCrisis())}
         onOpenBosses={() => setShowBosses(true)}
         onOpenInterview={() => setShowInterview(true)}
@@ -269,6 +330,7 @@ const GameShell: React.FC = () => {
         onGoOverworld={() => {
           setCrisisActive(false);
           setSelectedDistrictId(null);
+          setPeek3D(false);
           setAutoOrbit(false);
         }}
       />
@@ -315,11 +377,11 @@ const GameShell: React.FC = () => {
         <OverworldHud onSelectDistrict={handleSelectDistrict} />
       )}
 
-      {/* 3D Interactive Stage Legend + Live Machine Action Trigger */}
-      {!crisisActive && selectedDistrict && (
-        <div className="hidden lg:flex fixed bottom-3 left-3 z-20 flex-col gap-2 max-w-[calc(100vw-530px)] pointer-events-auto">
+      {/* 3D Interactive Stage Legend + Live Trigger (ONLY visible when 3D is active!) */}
+      {show3DStageLegend && selectedDistrict && (
+        <div className="hidden lg:flex fixed bottom-3 left-3 z-20 flex-col gap-2 max-w-[calc(50vw-24px)] pointer-events-auto">
           <div className="blueprint-glass rounded-2xl px-3.5 py-2.5 space-y-2">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="text-[10px] font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 text-cyan-400" /> Interactive 3D Stage
               </span>
@@ -376,14 +438,27 @@ const GameShell: React.FC = () => {
         </div>
       )}
 
-      {/* Active District Interactive Workspace */}
+      {/* Active District Adaptive Workspace (50/50 Simulator Split OR Centered Focus Practice Studio) */}
       {!crisisActive && selectedDistrict && (
         <DistrictWorkspace
           district={selectedDistrict}
+          tab={workspaceTab}
+          onChangeTab={(nextTab) => {
+            setWorkspaceTab(nextTab);
+            setPeek3D(false);
+          }}
+          practiceLayout={practiceLayout}
+          onChangePracticeLayout={(layout) => {
+            setPracticeLayout(layout);
+            setPeek3D(false);
+          }}
+          peek3D={peek3D}
+          onTogglePeek3D={() => setPeek3D((v) => !v)}
           stepIndex={simStepIndex}
           onChangeStep={setSimStepIndex}
           onClose={() => {
             setSelectedDistrictId(null);
+            setPeek3D(false);
             setAutoOrbit(false);
           }}
           onNavigateDistrict={handleSelectDistrict}
@@ -407,8 +482,8 @@ const GameShell: React.FC = () => {
         />
       )}
 
-      {/* Native-Feeling Mobile Bottom Navigation Bar */}
-      {!selectedDistrict && (
+      {/* Native-Feeling Mobile Bottom Navigation Bar (hidden during District & Crisis!) */}
+      {!selectedDistrict && !crisisActive && (
         <MobileBottomNav
           activeTab={activeMobileTab}
           onGoMap={() => {

@@ -11,6 +11,7 @@ export interface HumanoidFigureProps {
   scale?: number;
   pose?: 'idle' | 'working' | 'flying' | 'celebrate';
   holdTablet?: boolean;
+  paused?: boolean;
   position?: [number, number, number];
   rotation?: [number, number, number];
 }
@@ -30,6 +31,7 @@ export const HumanoidEngineer: React.FC<HumanoidFigureProps> = ({
   scale = 1,
   pose = 'idle',
   holdTablet = false,
+  paused = false,
   position = [0, 0, 0],
   rotation = [0, 0, 0],
 }) => {
@@ -54,6 +56,7 @@ export const HumanoidEngineer: React.FC<HumanoidFigureProps> = ({
   }, []);
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
 
     if (bodyRef.current) {
@@ -308,15 +311,13 @@ export const HumanoidEngineer: React.FC<HumanoidFigureProps> = ({
 interface ExplorerAvatarProps {
   targetPosition: [number, number, number];
   celebrateKey: number;
+  paused?: boolean;
 }
 
-/**
- * The player's fancy 3D Grand .NET Architect Explorer — gracefully glides on golden
- * stardust between islands, reads an illuminated blueprint grimoire, and celebrates wins!
- */
 export const ExplorerAvatar: React.FC<ExplorerAvatarProps> = ({
   targetPosition,
   celebrateKey,
+  paused = false,
 }) => {
   const rootRef = useRef<THREE.Group>(null);
   const goalVec = useRef(new THREE.Vector3(...targetPosition));
@@ -328,6 +329,7 @@ export const ExplorerAvatar: React.FC<ExplorerAvatarProps> = ({
   goalVec.current.set(targetPosition[0], targetPosition[1], targetPosition[2]);
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (celebrateKey !== lastCelebrate.current) {
       lastCelebrate.current = celebrateKey;
@@ -380,6 +382,7 @@ export const ExplorerAvatar: React.FC<ExplorerAvatarProps> = ({
         scale={0.78}
         pose={pose}
         holdTablet={pose === 'idle'}
+        paused={paused}
       />
     </group>
   );

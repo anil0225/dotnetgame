@@ -9,16 +9,18 @@ export interface SimProps {
   accent: string;
   active: boolean;
   actionPulse?: number;
+  paused?: boolean;
 }
 
 /* ============================================================================
  * 1. TYPE FOUNDRY — Articulated Robotic Forge Arm + Stack Press + Glass Heap Core + Forge Operator
  * ============================================================================ */
-export const TypeFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const TypeFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const pistonRef = useRef<THREE.Group>(null);
   const armBaseRef = useRef<THREE.Group>(null);
   const forearmRef = useRef<THREE.Group>(null);
   const heapCoreRef = useRef<THREE.Group>(null);
+  const copyIngotRef = useRef<THREE.Mesh>(null);
   const boxingDroneRef = useRef<THREE.Group>(null);
 
   const tex = useMemo(() => getProceduralTextures(), []);
@@ -33,29 +35,45 @@ export const TypeFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
     return new THREE.TubeGeometry(curve, 24, 0.032, 10, false);
   }, []);
 
+  const isStackStep = cue === 'stack-value' || cue === 'stack-copy' || cue === 'idle';
   const isCopy = cue === 'stack-copy' || cue === 'boxing' || cue === 'record-clone';
   const isBoxing = cue === 'boxing' || actionPulse % 2 === 1;
   const isRecord = cue === 'record-clone';
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (pistonRef.current) {
-      const pressDepth = Math.abs(Math.sin(t * 2.5)) * 0.2;
-      pistonRef.current.position.y = 1.48 - pressDepth;
+      // Only stamp decisively during Stack steps; rest raised during Heap/Boxing/Record steps
+      const targetY = isStackStep ? 1.48 - Math.pow(Math.abs(Math.sin(t * 2.2)), 2) * 0.24 : 1.52;
+      pistonRef.current.position.y = THREE.MathUtils.lerp(pistonRef.current.position.y, targetY, 0.14);
+    }
+    if (copyIngotRef.current) {
+      const targetScale = isCopy ? 1 : 0.001;
+      const s = THREE.MathUtils.lerp(copyIngotRef.current.scale.x, targetScale, 0.14);
+      copyIngotRef.current.scale.setScalar(s);
+      copyIngotRef.current.visible = s > 0.02;
     }
     if (armBaseRef.current && forearmRef.current) {
-      armBaseRef.current.rotation.y = Math.sin(t * 1.3) * 0.45;
-      forearmRef.current.rotation.z = -0.35 + Math.sin(t * 2.6) * 0.25;
+      armBaseRef.current.rotation.y = Math.sin(t * 1.1) * 0.42;
+      forearmRef.current.rotation.z = -0.35 + Math.sin(t * 2.2) * 0.22;
     }
     if (heapCoreRef.current) {
-      heapCoreRef.current.position.y = 1.02 + Math.sin(t * 2.1) * 0.1;
-      heapCoreRef.current.rotation.y = t * 0.7;
+      heapCoreRef.current.position.y = 1.02 + Math.sin(t * 1.8) * 0.08;
+      heapCoreRef.current.rotation.y = t * 0.65;
     }
     if (boxingDroneRef.current) {
-      const p = (Math.sin(t * 2.2) + 1) / 2;
-      boxingDroneRef.current.position.x = THREE.MathUtils.lerp(-0.65, 0.8, p);
-      boxingDroneRef.current.position.y = 1.38 + Math.sin(p * Math.PI) * 0.35;
-      boxingDroneRef.current.rotation.y = t * 2;
+      const targetScale = isBoxing || isRecord ? 1 : 0.001;
+      const s = THREE.MathUtils.lerp(boxingDroneRef.current.scale.x, targetScale, 0.14);
+      boxingDroneRef.current.scale.setScalar(s);
+      boxingDroneRef.current.visible = s > 0.02;
+      if (s > 0.02) {
+        const p = (t * 0.55) % 1;
+        // Directional arc from Stack (-0.65) -> Heap (+0.82)
+        boxingDroneRef.current.position.x = THREE.MathUtils.lerp(-0.65, 0.82, p);
+        boxingDroneRef.current.position.y = 1.1 + Math.sin(p * Math.PI) * 0.52;
+        boxingDroneRef.current.rotation.y = t * 2;
+      }
     }
   });
 
@@ -111,19 +129,17 @@ export const TypeFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
             clearcoat={0.9}
           />
         </mesh>
-        {isCopy && (
-          <mesh position={[0, 0.72, 0]} castShadow>
-            <boxGeometry args={[0.42, 0.22, 0.42]} />
-            <meshPhysicalMaterial
-              color="#38BDF8"
-              emissive="#0EA5E9"
-              emissiveIntensity={0.75}
-              metalness={0.6}
-              roughness={0.15}
-              clearcoat={1}
-            />
-          </mesh>
-        )}
+        <mesh ref={copyIngotRef} position={[0, 0.72, 0]} castShadow scale={0.001} visible={false}>
+          <boxGeometry args={[0.42, 0.22, 0.42]} />
+          <meshPhysicalMaterial
+            color="#38BDF8"
+            emissive="#0EA5E9"
+            emissiveIntensity={0.75}
+            metalness={0.6}
+            roughness={0.15}
+            clearcoat={1}
+          />
+        </mesh>
       </group>
 
       {/* === CENTER: MULTI-JOINTED ROBOTIC WELDER ARM & CURVED FIBER CONDUIT === */}
@@ -216,10 +232,11 @@ export const TypeFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
 
-      {/* Boxing Transfer Pod */}
-      <group ref={boxingDroneRef} position={[0, 1.45, 0.35]} visible={isBoxing || isRecord}>
+      {/* Boxing Transfer Pod (spring scale-in) */}
+      <group ref={boxingDroneRef} position={[0, 1.45, 0.35]} scale={0.001} visible={false}>
         <mesh>
           <boxGeometry args={[0.26, 0.26, 0.26]} />
           <meshPhysicalMaterial
@@ -242,7 +259,7 @@ export const TypeFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
 /* ============================================================================
  * 2. OOP CITADEL — Illuminated Glass-Facade Twin Fortress Towers + Portal Arch + Architect NPC
  * ============================================================================ */
-export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const pulseRef = useRef<THREE.Mesh>(null);
   const prismRef = useRef<THREE.Group>(null);
   const shieldRef = useRef<THREE.Mesh>(null);
@@ -252,6 +269,7 @@ export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0
   const isPrism = cue === 'pattern-prism';
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (pulseRef.current) {
       const targetX = Math.sin(t * 2.1) > 0 ? 0.82 : -0.82;
@@ -260,10 +278,17 @@ export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0
     }
     if (prismRef.current) {
       prismRef.current.rotation.y = t * 1.1;
-      prismRef.current.position.y = 0.65 + Math.sin(t * 2.5) * 0.06;
+      prismRef.current.position.y = 0.65 + Math.sin(t * 2.2) * 0.05;
+      const targetS = isPrism ? 1.38 : 0.92;
+      const nextS = THREE.MathUtils.lerp(prismRef.current.scale.x, targetS, 0.12);
+      prismRef.current.scale.setScalar(nextS);
     }
     if (shieldRef.current) {
-      shieldRef.current.rotation.y = -t * 0.9;
+      shieldRef.current.rotation.y = -t * 0.85;
+      const targetS = isSealed ? 1 : 0.001;
+      const nextS = THREE.MathUtils.lerp(shieldRef.current.scale.x, targetS, 0.14);
+      shieldRef.current.scale.setScalar(nextS);
+      shieldRef.current.visible = nextS > 0.02;
     }
   });
 
@@ -306,7 +331,7 @@ export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0
         <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.1} />
       </mesh>
       {showShield && (
-        <mesh ref={shieldRef} position={[0, 0.96, 0]}>
+        <mesh ref={shieldRef} position={[0, 0.96, 0]} scale={0.001} visible={false}>
           <cylinderGeometry args={[0.48, 0.52, 1.78, 6, 1, true]} />
           <meshStandardMaterial color="#10B981" emissive="#10B981" emissiveIntensity={1.2} wireframe />
         </mesh>
@@ -317,7 +342,7 @@ export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0
   return (
     <group position={[0, 0.06, 0]}>
       {renderTower(-0.84, '#38BDF8', '#0284C7', false)}
-      {renderTower(0.84, '#A855F7', '#7C3AED', isSealed)}
+      {renderTower(0.84, '#A855F7', '#7C3AED', true)}
 
       <group position={[0, 0.05, -0.1]}>
         <mesh position={[0, 1.24, 0]}>
@@ -345,7 +370,7 @@ export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0
           <cylinderGeometry args={[0.22, 0.28, 0.28, 8]} />
           <meshStandardMaterial map={tex.brushedBrass} metalness={0.88} roughness={0.22} />
         </mesh>
-        <group ref={prismRef} position={[0, 0.62, 0]} scale={isPrism ? 1.35 : 0.92}>
+        <group ref={prismRef} position={[0, 0.62, 0]} scale={0.92}>
           <mesh>
             <octahedronGeometry args={[0.24, 0]} />
             <meshPhysicalMaterial
@@ -374,6 +399,7 @@ export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );
@@ -382,7 +408,7 @@ export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0
 /* ============================================================================
  * 3. GENERICS & COLLECTIONS ARENA — CNC <T> Gimbal Fabricator + Pneumatic Hash Silos + Operator
  * ============================================================================ */
-export const GenericsArenaSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0 }) => {
+export const GenericsArenaSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const outerGimbalRef = useRef<THREE.Mesh>(null);
   const innerGimbalRef = useRef<THREE.Mesh>(null);
   const coreShapeRef = useRef<THREE.Mesh>(null);
@@ -392,6 +418,7 @@ export const GenericsArenaSim: React.FC<SimProps> = ({ cue, accent, actionPulse 
   const isBucket = cue === 'hash-bucket' || actionPulse % 2 === 1;
 
   useFrame(({ clock }) => {
+    if (paused) return;
     const t = clock.getElapsedTime();
     if (outerGimbalRef.current) outerGimbalRef.current.rotation.y = t * 0.85;
     if (innerGimbalRef.current) {
@@ -505,6 +532,7 @@ export const GenericsArenaSim: React.FC<SimProps> = ({ cue, accent, actionPulse 
         scale={0.48}
         pose="working"
         holdTablet
+        paused={paused}
       />
     </group>
   );

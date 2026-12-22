@@ -21,7 +21,9 @@ interface OverworldHudProps {
 
 export const OverworldHud: React.FC<OverworldHudProps> = ({ onSelectDistrict }) => {
   const { state, dispatch, effectiveNow } = useGame();
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(
+    () => typeof window === 'undefined' || window.innerWidth >= 768
+  );
   const [tierFilter, setTierFilter] = useState<Tier | 'all'>('all');
 
   const masteredCount = DISTRICTS.filter((d) =>

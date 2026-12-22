@@ -26,6 +26,7 @@ interface SimulatorProps {
   isSelected: boolean;
   isLocked: boolean;
   actionPulse?: number;
+  paused?: boolean;
 }
 
 export const DISTRICT_VISUAL_LEGENDS: Record<DistrictId, string[]> = {
@@ -98,6 +99,7 @@ export const DistrictSimulator: React.FC<SimulatorProps> = ({
   isSelected,
   isLocked,
   actionPulse = 0,
+  paused = false,
 }) => {
   if (isLocked) {
     return (
@@ -127,28 +129,28 @@ export const DistrictSimulator: React.FC<SimulatorProps> = ({
 
   switch (districtId) {
     case 'type-foundry':
-      return <TypeFoundrySim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <TypeFoundrySim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'oop-citadel':
-      return <OopCitadelSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <OopCitadelSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'generics-arena':
-      return <GenericsArenaSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <GenericsArenaSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'linq-factory':
-      return <LinqFactorySim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <LinqFactorySim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'async-harbor':
-      return <AsyncHarborSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <AsyncHarborSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'di-hub':
-      return <DiHubSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <DiHubSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'design-patterns':
-      return <DesignPatternsSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <DesignPatternsSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'clr-gc-island':
-      return <ClrGcIslandSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <ClrGcIslandSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'concurrency-foundry':
-      return <ConcurrencyFoundrySim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <ConcurrencyFoundrySim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'aspnet-gateway':
-      return <AspNetGatewaySim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <AspNetGatewaySim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'efcore-vault':
-      return <EfCoreVaultSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <EfCoreVaultSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'zero-alloc-express':
-      return <ZeroAllocExpressSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} />;
+      return <ZeroAllocExpressSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
   }
 };
