@@ -27,6 +27,7 @@ import { CodeBlock } from './CodeBlock';
 import { LearnAndEarnView } from './LearnAndEarnView';
 import { MissionRunner } from './MissionRunner';
 import { RichText } from './RichText';
+import { RuntimeVisualLab } from './RuntimeVisualLab';
 import { GraduationCap } from 'lucide-react';
 
 export type WorkspaceTab = 'learn' | 'visualize' | 'missions' | 'codex';
@@ -109,8 +110,9 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
     nextDistrict &&
     (state.settings.freeRoam || state.districts[nextDistrict.id]?.unlocked);
 
-  const isPracticeTab = tab === 'learn' || tab === 'missions' || tab === 'codex';
-  const isFocusStudio = isPracticeTab && practiceLayout === 'focus';
+  // All 4 district tabs (Learn, Visual Lab, Play, Codex) default to the calm centered Focus Studio
+  const isPracticeTab = true;
+  const isFocusStudio = practiceLayout === 'focus';
   const toolEarned = (state.earnedToolIds || []).includes(district.id);
 
   const toneStyle: Record<string, string> = {
@@ -134,7 +136,7 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
           className="blueprint-glass rounded-full px-5 py-2.5 border-cyan-400/70 text-xs font-bold text-white flex items-center gap-2 shadow-2xl hover:bg-purple-900/40 transition-all"
         >
           <Maximize2 className="w-3.5 h-3.5 text-cyan-300" />
-          Return to {district.name} {tab === 'missions' ? 'Exercise' : 'Codex'}
+          Return to {district.name}
         </button>
       </div>
     );
@@ -144,7 +146,7 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
   // - Mode B (3D Simulator or explicit Split): 50/50 split on desktop, 58vh sheet on mobile
   // - Mode C (Focus-First Missions / Codex): Centered wide Studio (up to 1060px) on desktop, 92% focus on mobile
   const containerGeometry = isFocusStudio
-    ? 'top-[58px] bottom-0 left-0 right-0 rounded-t-2xl lg:top-[64px] lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 lg:right-auto lg:w-[min(92vw,1060px)] lg:rounded-2xl'
+    ? 'top-[58px] bottom-0 left-0 right-0 rounded-t-2xl lg:top-[64px] lg:bottom-4 lg:left-1/2 lg:-translate-x-1/2 lg:right-auto lg:w-[min(94vw,1100px)] lg:rounded-2xl'
     : `bottom-0 left-0 right-0 rounded-t-2xl lg:top-[64px] lg:right-3 lg:bottom-3 lg:left-auto lg:w-[calc(50vw-18px)] lg:min-w-[540px] lg:max-w-[740px] lg:rounded-2xl ${
         mobileCollapsed ? 'h-[62px] lg:h-auto' : 'h-[60vh] lg:h-auto'
       }`;
@@ -232,7 +234,7 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
               title="Temporarily hide panel to inspect & orbit the 3D island"
             >
               <Eye className="w-3.5 h-3.5 text-cyan-400" />
-              <span className="hidden sm:inline">Peek 3D</span>
+              <span className="hidden sm:inline">View 3D Island</span>
             </button>
           )}
 
@@ -295,7 +297,7 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
               }`}
             >
               <Cpu className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-              <span className="truncate">2. 3D Sim</span>
+              <span className="truncate">2. Visual Lab</span>
             </button>
             <button
               type="button"
@@ -341,148 +343,167 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
             )}
 
             {tab === 'visualize' && (
-              <>
+              <div className="space-y-4">
                 <p className="text-xs text-slate-300 leading-relaxed">
                   <RichText text={district.summary} />
                 </p>
 
-                {/* Step Controller */}
-                <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <div className="text-[10px] uppercase tracking-wider text-cyan-400 font-bold">
-                        Step {stepIndex + 1} of {district.simulatorSteps.length}
-                      </div>
-                      <div className="text-sm font-bold text-white">
-                        {currentStep.title}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAutoPlay(false);
-                          sfx.step();
-                          onChangeStep(Math.max(0, stepIndex - 1));
-                        }}
-                        disabled={stepIndex === 0}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200"
-                        title="Previous Step"
-                      >
-                        <SkipBack className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          sfx.click();
-                          setAutoPlay((p) => !p);
-                        }}
-                        className={`p-1.5 rounded-lg border text-white ${
-                          autoPlay
-                            ? 'bg-cyan-600 border-cyan-400'
-                            : 'bg-purple-600/80 hover:bg-purple-500 border-purple-400/60'
-                        }`}
-                        title={autoPlay ? 'Pause' : 'Auto-Play 3D Simulation'}
-                      >
-                        {autoPlay ? (
-                          <Pause className="w-3.5 h-3.5" />
-                        ) : (
-                          <Play className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAutoPlay(false);
-                          sfx.step();
-                          onChangeStep(
-                            Math.min(district.simulatorSteps.length - 1, stepIndex + 1)
-                          );
-                        }}
-                        disabled={stepIndex === district.simulatorSteps.length - 1}
-                        className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200"
-                        title="Next Step"
-                      >
-                        <SkipForward className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Step Progress Pills */}
-                  <div className="flex gap-1.5">
-                    {district.simulatorSteps.map((s, idx) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => {
-                          setAutoPlay(false);
-                          sfx.step();
-                          onChangeStep(idx);
-                        }}
-                        className={`h-1.5 flex-1 rounded-full transition-all ${
-                          idx === stepIndex
-                            ? 'bg-cyan-400'
-                            : idx < stepIndex
-                              ? 'bg-purple-500/80'
-                              : 'bg-slate-700'
-                        }`}
-                        aria-label={`Jump to step ${idx + 1}`}
-                      />
-                    ))}
-                  </div>
-
-                  <p className="text-xs text-slate-200 leading-relaxed">
-                    <RichText text={currentStep.narrative} />
-                  </p>
-
-                  {/* Live Runtime / Memory Inspector */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {currentStep.memoryInspector.map((item, idx) => (
-                      <div
-                        key={idx}
-                        className={`px-2.5 py-2 rounded-lg border text-[11px] ${
-                          toneStyle[item.tone || 'cyan']
-                        }`}
-                      >
-                        <div className="text-[10px] opacity-75 uppercase tracking-wider">
-                          {item.label}
-                        </div>
-                        <div className="font-mono font-semibold mt-0.5">
-                          {item.value}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Highlighted Live C# Snippet */}
-                <CodeBlock
-                  code={district.simulatorCode}
-                  activeLines={currentStep.activeLines}
-                  comfortable
-                />
-
-                {/* Memory Palace Spatial Anchor */}
-                <div className="rounded-xl bg-purple-950/35 border border-purple-500/30 p-3 space-y-1">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
-                    <Brain className="w-3.5 h-3.5" /> Memory Palace Visual Anchor
-                  </div>
-                  <p className="text-xs text-slate-200 leading-relaxed">
-                    <RichText text={district.memoryPalaceAnchor} />
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    sfx.click();
-                    onChangeTab('missions');
-                  }}
-                  className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-xs font-bold text-white flex items-center justify-center gap-2 shadow-lg shadow-purple-950/50"
+                <div
+                  className={
+                    isFocusStudio
+                      ? 'grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'
+                      : 'space-y-4'
+                  }
                 >
-                  Enter Focused Missions Studio <ArrowRight className="w-4 h-4" />
-                </button>
-              </>
+                  {/* Left Column: Crisp 2D Live Runtime Diagram + Memory Inspector + Anchor */}
+                  <div className={isFocusStudio ? 'lg:col-span-6 space-y-3.5' : 'space-y-3.5'}>
+                    <RuntimeVisualLab
+                      districtId={district.id}
+                      visualCue={currentStep.visualCue}
+                      stepIndex={stepIndex}
+                    />
+
+                    {/* Live Runtime / Memory Inspector */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      {currentStep.memoryInspector.map((item, idx) => (
+                        <div
+                          key={idx}
+                          className={`px-3 py-2 rounded-xl border text-[11px] ${
+                            toneStyle[item.tone || 'cyan']
+                          }`}
+                        >
+                          <div className="text-[10px] opacity-75 uppercase tracking-wider">
+                            {item.label}
+                          </div>
+                          <div className="font-mono font-semibold mt-0.5">
+                            {item.value}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Memory Palace Spatial Anchor */}
+                    <div className="rounded-xl bg-purple-950/35 border border-purple-500/30 p-3 space-y-1">
+                      <div className="text-[10px] font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
+                        <Brain className="w-3.5 h-3.5" /> Memory Palace Visual Anchor
+                      </div>
+                      <p className="text-xs text-slate-200 leading-relaxed">
+                        <RichText text={district.memoryPalaceAnchor} />
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Right Column: Step Controller + Highlighted C# Code */}
+                  <div className={isFocusStudio ? 'lg:col-span-6 space-y-3.5' : 'space-y-3.5'}>
+                    <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3.5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <div className="text-[10px] uppercase tracking-wider text-cyan-400 font-bold">
+                            Step {stepIndex + 1} of {district.simulatorSteps.length}
+                          </div>
+                          <div className="text-sm font-bold text-white">
+                            {currentStep.title}
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAutoPlay(false);
+                              sfx.step();
+                              onChangeStep(Math.max(0, stepIndex - 1));
+                            }}
+                            disabled={stepIndex === 0}
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200"
+                            title="Previous Step"
+                          >
+                            <SkipBack className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              sfx.click();
+                              setAutoPlay((p) => !p);
+                            }}
+                            className={`p-1.5 rounded-lg border text-white ${
+                              autoPlay
+                                ? 'bg-cyan-600 border-cyan-400'
+                                : 'bg-purple-600/80 hover:bg-purple-500 border-purple-400/60'
+                            }`}
+                            title={autoPlay ? 'Pause' : 'Auto-Play Steps'}
+                          >
+                            {autoPlay ? (
+                              <Pause className="w-3.5 h-3.5" />
+                            ) : (
+                              <Play className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAutoPlay(false);
+                              sfx.step();
+                              onChangeStep(
+                                Math.min(district.simulatorSteps.length - 1, stepIndex + 1)
+                              );
+                            }}
+                            disabled={stepIndex === district.simulatorSteps.length - 1}
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-200"
+                            title="Next Step"
+                          >
+                            <SkipForward className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Step Progress Pills */}
+                      <div className="flex gap-1.5">
+                        {district.simulatorSteps.map((s, idx) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => {
+                              setAutoPlay(false);
+                              sfx.step();
+                              onChangeStep(idx);
+                            }}
+                            className={`h-1.5 flex-1 rounded-full transition-all ${
+                              idx === stepIndex
+                                ? 'bg-cyan-400'
+                                : idx < stepIndex
+                                  ? 'bg-purple-500/80'
+                                  : 'bg-slate-700'
+                            }`}
+                            aria-label={`Jump to step ${idx + 1}`}
+                          />
+                        ))}
+                      </div>
+
+                      <p className="text-xs text-slate-200 leading-relaxed">
+                        <RichText text={currentStep.narrative} />
+                      </p>
+                    </div>
+
+                    {/* Highlighted Live C# Snippet */}
+                    <CodeBlock
+                      code={district.simulatorCode}
+                      activeLines={currentStep.activeLines}
+                      comfortable
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        sfx.click();
+                        onChangeTab('missions');
+                      }}
+                      className="w-full py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-xs font-bold text-white flex items-center justify-center gap-2 shadow-lg shadow-purple-950/50"
+                    >
+                      Play Hands-On Missions <ArrowRight className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
             )}
 
             {tab === 'missions' && (

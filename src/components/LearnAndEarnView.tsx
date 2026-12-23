@@ -266,7 +266,7 @@ export const LearnAndEarnView: React.FC<LearnAndEarnViewProps> = ({
                   }}
                   className="px-4 py-2 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-600 hover:from-purple-500 hover:to-cyan-500 text-xs font-bold text-white flex items-center gap-1.5"
                 >
-                  Watch in 3D Simulator <ArrowRight className="w-3.5 h-3.5" />
+                  Open Visual Lab <ArrowRight className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
@@ -326,7 +326,7 @@ export const LearnAndEarnView: React.FC<LearnAndEarnViewProps> = ({
             }}
             className="text-xs text-slate-400 hover:text-cyan-300 font-semibold"
           >
-            Skip to 3D Simulator →
+            Skip to Visual Lab →
           </button>
         )}
       </div>

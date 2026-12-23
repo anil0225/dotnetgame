@@ -233,14 +233,12 @@ const GameShell: React.FC = () => {
       ? selectedDistrict.simulatorSteps[simStepIndex]?.visualCue || 'idle'
       : 'idle';
 
-  // Derive context-adaptive stage mode & 3D calm/split state
-  const stageMode: 'overworld' | 'simulator' | 'practice' | 'crisis' = crisisActive
+  // All 4 district tabs run in calm Focus Studio by default (3D shines on Overworld & optional Split/View 3D Island!)
+  const stageMode: 'overworld' | 'practice' | 'crisis' = crisisActive
     ? 'crisis'
     : !selectedDistrict
       ? 'overworld'
-      : workspaceTab === 'visualize'
-        ? 'simulator'
-        : 'practice';
+      : 'practice';
 
   const isFocusScrim =
     stageMode === 'practice' && practiceLayout === 'focus' && !peek3D;
@@ -249,17 +247,14 @@ const GameShell: React.FC = () => {
   const viewportSplitRatio =
     stageMode === 'crisis'
       ? 0.52
-      : stageMode === 'simulator' ||
-          (stageMode === 'practice' && practiceLayout === 'split' && !peek3D)
+      : stageMode === 'practice' && practiceLayout === 'split' && !peek3D
         ? 0.5
         : 0;
 
   const show3DStageLegend =
     !crisisActive &&
     Boolean(selectedDistrict) &&
-    (stageMode === 'simulator' ||
-      (stageMode === 'practice' && practiceLayout === 'split') ||
-      peek3D);
+    ((stageMode === 'practice' && practiceLayout === 'split') || peek3D);
 
   const handleSelectDistrict = (id: DistrictId, forceTab?: WorkspaceTab) => {
     if (crisisActive) return;
