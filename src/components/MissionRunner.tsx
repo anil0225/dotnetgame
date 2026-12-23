@@ -1,7 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, CheckCircle2, RotateCcw, Sparkles, XCircle } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  Lightbulb,
+  RotateCcw,
+  ScanSearch,
+  Sparkles,
+  Wrench,
+  XCircle,
+} from 'lucide-react';
 import {
   BugFixMission,
+  DistrictId,
   FillBlankMission,
   Mission,
   PredictMission,
@@ -15,6 +26,7 @@ interface MissionRunnerProps {
   mission: Mission;
   isCompleted: boolean;
   isWideFocus?: boolean;
+  earnedToolIds?: DistrictId[];
   onComplete: (xp: number) => void;
 }
 
@@ -22,6 +34,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
   mission,
   isCompleted,
   isWideFocus = false,
+  earnedToolIds = [],
   onComplete,
 }) => {
   switch (mission.kind) {
@@ -32,6 +45,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
           mission={mission}
           isCompleted={isCompleted}
           isWideFocus={isWideFocus}
+          earnedToolIds={earnedToolIds}
           onComplete={onComplete}
         />
       );
@@ -42,6 +56,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
           mission={mission}
           isCompleted={isCompleted}
           isWideFocus={isWideFocus}
+          earnedToolIds={earnedToolIds}
           onComplete={onComplete}
         />
       );
@@ -52,6 +67,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
           mission={mission}
           isCompleted={isCompleted}
           isWideFocus={isWideFocus}
+          earnedToolIds={earnedToolIds}
           onComplete={onComplete}
         />
       );
@@ -62,6 +78,7 @@ export const MissionRunner: React.FC<MissionRunnerProps> = ({
           mission={mission}
           isCompleted={isCompleted}
           isWideFocus={isWideFocus}
+          earnedToolIds={earnedToolIds}
           onComplete={onComplete}
         />
       );
@@ -73,12 +90,33 @@ const PredictView: React.FC<{
   mission: PredictMission;
   isCompleted: boolean;
   isWideFocus: boolean;
+  earnedToolIds: DistrictId[];
   onComplete: (xp: number) => void;
-}> = ({ mission, isCompleted, isWideFocus, onComplete }) => {
+}> = ({ mission, isCompleted, isWideFocus, earnedToolIds, onComplete }) => {
   const [selected, setSelected] = useState<number | null>(null);
+  const [eliminatedIdx, setEliminatedIdx] = useState<number | null>(null);
+  const [showHint, setShowHint] = useState(false);
   const [status, setStatus] = useState<'idle' | 'wrong' | 'correct'>(
     isCompleted ? 'correct' : 'idle'
   );
+
+  const hasPrism = earnedToolIds.includes('oop-citadel');
+  const hasHintTool =
+    earnedToolIds.includes('type-foundry') ||
+    earnedToolIds.includes('generics-arena') ||
+    earnedToolIds.includes('di-hub') ||
+    earnedToolIds.includes('efcore-vault');
+
+  const activatePrism = () => {
+    if (!hasPrism || eliminatedIdx !== null || status === 'correct') return;
+    const wrongIndices = mission.options
+      .map((_, i) => i)
+      .filter((i) => i !== mission.correctIndex);
+    if (wrongIndices.length > 0) {
+      sfx.step();
+      setEliminatedIdx(wrongIndices[0]);
+    }
+  };
 
   const handleCheck = (idx: number) => {
     setSelected(idx);
@@ -102,23 +140,65 @@ const PredictView: React.FC<{
       </div>
 
       <div className={isWideFocus ? 'lg:col-span-5 space-y-2.5' : 'space-y-2.5'}>
-        <div className="text-[11px] uppercase tracking-wider font-bold text-slate-400">
-          Choose Expected Behavior
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="text-[11px] uppercase tracking-wider font-bold text-slate-400">
+            Choose Expected Behavior
+          </div>
+          {status !== 'correct' && (
+            <div className="flex items-center gap-1.5">
+              {hasPrism ? (
+                <button
+                  type="button"
+                  onClick={activatePrism}
+                  disabled={eliminatedIdx !== null}
+                  className="px-2 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 disabled:opacity-40 border border-purple-400/50 text-[10px] font-bold text-purple-200 flex items-center gap-1"
+                  title="Vtable Prism: Eliminate 1 wrong choice"
+                >
+                  <Wrench className="w-3 h-3" /> Vtable Prism 50/50
+                </button>
+              ) : null}
+              {hasHintTool ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sfx.click();
+                    setShowHint(true);
+                  }}
+                  className="px-2 py-1 rounded-lg bg-cyan-600/25 hover:bg-cyan-600/40 border border-cyan-400/40 text-[10px] font-bold text-cyan-200 flex items-center gap-1"
+                  title="Stack Caliper: Guided Hint"
+                >
+                  <Lightbulb className="w-3 h-3 text-amber-300" /> Tool Hint
+                </button>
+              ) : null}
+            </div>
+          )}
         </div>
+
+        {showHint && status !== 'correct' && (
+          <div className="rounded-xl bg-amber-950/35 border border-amber-500/40 px-3 py-2 text-[11px] text-amber-100">
+            <strong className="text-amber-300">Toolkit Hint: </strong>
+            <RichText text={mission.explanation.split('.')[0] + '.'} />
+          </div>
+        )}
+
         <div className="space-y-2">
           {mission.options.map((opt, idx) => {
+            const isEliminated = idx === eliminatedIdx;
             const isRight = status === 'correct' && idx === mission.correctIndex;
             const isWrongChoice = status === 'wrong' && idx === selected;
             return (
               <button
                 key={idx}
+                disabled={isEliminated}
                 onClick={() => handleCheck(idx)}
                 className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-all flex items-center gap-2.5 ${
-                  isRight
-                    ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
-                    : isWrongChoice
-                      ? 'bg-rose-500/20 border-rose-400 text-rose-100'
-                      : 'bg-slate-900/75 border-slate-700/80 hover:border-cyan-400/60 hover:bg-slate-800/80 text-slate-200'
+                  isEliminated
+                    ? 'bg-slate-950/40 border-slate-800 text-slate-600 line-through opacity-50 cursor-not-allowed'
+                    : isRight
+                      ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
+                      : isWrongChoice
+                        ? 'bg-rose-500/20 border-rose-400 text-rose-100'
+                        : 'bg-slate-900/75 border-slate-700/80 hover:border-cyan-400/60 hover:bg-slate-800/80 text-slate-200'
                 }`}
               >
                 <span className="w-5 h-5 rounded-md bg-slate-800 border border-slate-700 flex items-center justify-center text-[11px] font-mono shrink-0">
@@ -142,8 +222,9 @@ const FillBlankView: React.FC<{
   mission: FillBlankMission;
   isCompleted: boolean;
   isWideFocus: boolean;
+  earnedToolIds: DistrictId[];
   onComplete: (xp: number) => void;
-}> = ({ mission, isCompleted, isWideFocus, onComplete }) => {
+}> = ({ mission, isCompleted, isWideFocus, earnedToolIds, onComplete }) => {
   const [filled, setFilled] = useState<(string | null)[]>(
     isCompleted ? mission.blanks.map((b) => b.answer) : mission.blanks.map(() => null)
   );
@@ -296,8 +377,9 @@ const BugFixView: React.FC<{
   mission: BugFixMission;
   isCompleted: boolean;
   isWideFocus: boolean;
+  earnedToolIds: DistrictId[];
   onComplete: (xp: number) => void;
-}> = ({ mission, isCompleted, isWideFocus, onComplete }) => {
+}> = ({ mission, isCompleted, isWideFocus, earnedToolIds, onComplete }) => {
   const [selectedLine, setSelectedLine] = useState<number | null>(
     isCompleted ? mission.bugLineIndex : null
   );
@@ -306,6 +388,7 @@ const BugFixView: React.FC<{
     isCompleted ? 'correct' : 'idle'
   );
 
+  const hasScanner = earnedToolIds.includes('clr-gc-island');
   const lineFound = selectedLine === mission.bugLineIndex;
 
   const handleSelectLine = (idx: number) => {
@@ -336,8 +419,23 @@ const BugFixView: React.FC<{
         <p className="text-sm text-slate-200 leading-relaxed">
           <RichText text={mission.prompt} />
         </p>
-        <div className="text-[11px] text-cyan-300 font-medium">
-          Step 1: Click the buggy line in the code below
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="text-[11px] text-cyan-300 font-medium">
+            Step 1: Click the buggy line in the code below
+          </div>
+          {!lineFound && hasScanner && (
+            <button
+              type="button"
+              onClick={() => {
+                sfx.step();
+                setSelectedLine(mission.bugLineIndex);
+                setLineError(null);
+              }}
+              className="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-[10px] font-bold text-rose-200 flex items-center gap-1"
+            >
+              <ScanSearch className="w-3.5 h-3.5" /> Use GC Sweeper Beam
+            </button>
+          )}
         </div>
         <CodeBlock
           code={mission.codeLines.join('\n')}
@@ -398,8 +496,9 @@ const WireOrderView: React.FC<{
   mission: WireOrderMission;
   isCompleted: boolean;
   isWideFocus: boolean;
+  earnedToolIds: DistrictId[];
   onComplete: (xp: number) => void;
-}> = ({ mission, isCompleted, isWideFocus, onComplete }) => {
+}> = ({ mission, isCompleted, isWideFocus, earnedToolIds, onComplete }) => {
   const [order, setOrder] = useState<string[]>(() => {
     if (isCompleted) return [...mission.correctOrder];
     const ids = mission.items.map((x) => x.id);

@@ -52,16 +52,16 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
         <div className="p-6 overflow-y-auto space-y-5">
           {/* 30-Second Visual Loop */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-            <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
-              <div className="text-cyan-400 font-bold mb-0.5">1. Visualize in 3D</div>
+            <div className="rounded-xl bg-slate-900/80 border border-amber-500/35 p-3">
+              <div className="text-amber-300 font-bold mb-0.5">1. Learn &amp; Forge Tools</div>
               <p className="text-slate-400 text-[11px]">
-                Step through real C# code and watch Stack, Heap, Async Ships, GC &amp; Span&lt;T&gt; animate live.
+                Read bite-sized visual lessons first and forge 12 real .NET Tools (50/50 Prism, GC Bug Scanner, +10s Anchor, +25% Span Blade).
               </p>
             </div>
             <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
-              <div className="text-amber-300 font-bold mb-0.5">2. Clear Missions &amp; Bosses</div>
+              <div className="text-cyan-400 font-bold mb-0.5">2. Visualize &amp; Play</div>
               <p className="text-slate-400 text-[11px]">
-                Solve bug-fixes, fill-blanks, pipeline wiring, and 3-Shield Tier Boss Gates to earn Stars &amp; Ranks.
+                Watch C# code animate in 3D, then deploy your earned Tools inside Missions, 3-Shield Tier Bosses, and Crisis Mode.
               </p>
             </div>
             <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3">

@@ -29,6 +29,7 @@ import { BossGateModal } from './components/BossGateModal';
 import { InterviewModal } from './components/InterviewModal';
 import { WelcomeModal } from './components/WelcomeModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
+import { ToolkitModal } from './components/ToolkitModal';
 
 function shuffleIncidents(): CrisisIncident[] {
   const arr = [...CRISIS_INCIDENTS];
@@ -43,7 +44,7 @@ const GameShell: React.FC = () => {
   const { state, dispatch, effectiveNow } = useGame();
 
   const [selectedDistrictId, setSelectedDistrictId] = useState<DistrictId | null>(null);
-  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('visualize');
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('learn');
   const [practiceLayout, setPracticeLayout] = useState<PracticeLayout>('focus');
   const [peek3D, setPeek3D] = useState(false);
 
@@ -63,6 +64,7 @@ const GameShell: React.FC = () => {
   const [crisisScore, setCrisisScore] = useState(0);
   const [crisisCombo, setCrisisCombo] = useState(1);
   const [crisisResolved, setCrisisResolved] = useState(0);
+  const [crisisComboShieldUsed, setCrisisComboShieldUsed] = useState(false);
   const [crisisFeedback, setCrisisFeedback] = useState<{ ok: boolean; note: string } | null>(
     null
   );
@@ -75,6 +77,7 @@ const GameShell: React.FC = () => {
   const [showRadar, setShowRadar] = useState(false);
   const [showBosses, setShowBosses] = useState(false);
   const [showInterview, setShowInterview] = useState(false);
+  const [showToolkit, setShowToolkit] = useState(false);
   const [showGuide, setShowGuide] = useState(
     () => !state.welcomeDismissed && state.xp === 0 && !state.placementCompleted
   );
@@ -113,14 +116,30 @@ const GameShell: React.FC = () => {
     return () => window.clearInterval(id);
   }, [crisisActive, crisisFinished]);
 
+  const earnedTools = state.earnedToolIds || [];
+  const hasAwaitAnchor = earnedTools.includes('async-harbor');
+  const hasMiddlewareShield = earnedTools.includes('aspnet-gateway');
+  const hasSpanBlade = earnedTools.includes('zero-alloc-express');
+
+  const activeCrisisToolBadges = useMemo(() => {
+    const list: string[] = [];
+    if (hasAwaitAnchor) list.push('Await Anchor (+10s)');
+    if (hasMiddlewareShield) {
+      list.push(crisisComboShieldUsed ? 'Middleware Shield (Used)' : 'Middleware Shield (Combo Safe)');
+    }
+    if (hasSpanBlade) list.push('Span Blade (+25% Score)');
+    return list;
+  }, [hasAwaitAnchor, hasMiddlewareShield, hasSpanBlade, crisisComboShieldUsed]);
+
   const startCrisis = () => {
     const deck = shuffleIncidents();
     setCrisisDeck(deck);
     setCrisisIdx(0);
-    setCrisisTime(60);
+    setCrisisTime(hasAwaitAnchor ? 70 : 60);
     setCrisisScore(0);
     setCrisisCombo(1);
     setCrisisResolved(0);
+    setCrisisComboShieldUsed(false);
     setCrisisFeedback(null);
     setCrisisFinished(false);
     setCrisisActive(true);
@@ -141,7 +160,7 @@ const GameShell: React.FC = () => {
   const handleCrisisAnswer = (isCorrect: boolean) => {
     if (crisisFinished || crisisFeedback) return;
     if (isCorrect) {
-      const gained = 100 * crisisCombo;
+      const gained = Math.round(100 * crisisCombo * (hasSpanBlade ? 1.25 : 1));
       const nextScore = crisisScore + gained;
       setCrisisScore(nextScore);
       setCrisisCombo((c) => Math.min(5, c + 1));
@@ -155,9 +174,17 @@ const GameShell: React.FC = () => {
       });
       sfx.success();
     } else {
-      setCrisisCombo(1);
+      if (hasMiddlewareShield && !crisisComboShieldUsed) {
+        setCrisisComboShieldUsed(true);
+        setCrisisFeedback({
+          ok: false,
+          note: `Middleware Shield protected your x${crisisCombo} combo! ${currentIncident.resolutionNote}`,
+        });
+      } else {
+        setCrisisCombo(1);
+        setCrisisFeedback({ ok: false, note: currentIncident.resolutionNote });
+      }
       setCrisisTime((t) => Math.max(1, t - 5));
-      setCrisisFeedback({ ok: false, note: currentIncident.resolutionNote });
       sfx.error();
     }
 
@@ -234,10 +261,12 @@ const GameShell: React.FC = () => {
       (stageMode === 'practice' && practiceLayout === 'split') ||
       peek3D);
 
-  const handleSelectDistrict = (id: DistrictId) => {
+  const handleSelectDistrict = (id: DistrictId, forceTab?: WorkspaceTab) => {
     if (crisisActive) return;
     const def = DISTRICT_MAP[id];
     const unlocked = state.districts[id]?.unlocked || state.settings.freeRoam;
+    const initialTab: WorkspaceTab =
+      forceTab || ((state.earnedToolIds || []).includes(id) ? 'visualize' : 'learn');
 
     if (!unlocked) {
       sfx.error();
@@ -251,7 +280,7 @@ const GameShell: React.FC = () => {
         () => {
           dispatch({ type: 'TOGGLE_FREE_ROAM' });
           setSelectedDistrictId(id);
-          setWorkspaceTab('visualize');
+          setWorkspaceTab(initialTab);
           setPeek3D(false);
           setSimStepIndex(0);
           setActionPulse(0);
@@ -263,7 +292,7 @@ const GameShell: React.FC = () => {
 
     sfx.step();
     setSelectedDistrictId(id);
-    setWorkspaceTab('visualize');
+    setWorkspaceTab(initialTab);
     setPeek3D(false);
     setSimStepIndex(0);
     setActionPulse(0);
@@ -320,6 +349,7 @@ const GameShell: React.FC = () => {
         crisisActive={crisisActive}
         isPracticing={stageMode === 'practice' || stageMode === 'crisis'}
         onToggleCrisis={() => (crisisActive ? exitCrisis() : startCrisis())}
+        onOpenToolkit={() => setShowToolkit(true)}
         onOpenBosses={() => setShowBosses(true)}
         onOpenInterview={() => setShowInterview(true)}
         onOpenRadar={() => setShowRadar(true)}
@@ -474,6 +504,7 @@ const GameShell: React.FC = () => {
           score={crisisScore}
           combo={crisisCombo}
           resolvedCount={crisisResolved}
+          activeToolBadges={activeCrisisToolBadges}
           feedback={crisisFeedback}
           finished={crisisFinished}
           onAnswer={handleCrisisAnswer}
@@ -520,6 +551,13 @@ const GameShell: React.FC = () => {
             notify('Free-Roam enabled — explore all 12 .NET districts freely!');
           }}
           onClose={closeWelcome}
+        />
+      )}
+
+      {showToolkit && (
+        <ToolkitModal
+          onClose={() => setShowToolkit(false)}
+          onWarpAndLearn={(id) => handleSelectDistrict(id, 'learn')}
         />
       )}
 

@@ -7,6 +7,7 @@ import {
   ShieldAlert,
   Sparkles,
   Swords,
+  Wrench,
   X,
 } from 'lucide-react';
 import { TIER_BOSSES, TierBoss } from '../data/bosses';
@@ -31,8 +32,15 @@ export const BossGateModal: React.FC<BossGateModalProps> = ({
   const [damagePop, setDamagePop] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const [victory, setVictory] = useState(false);
+  const [eliminatedOpt, setEliminatedOpt] = useState<number | null>(null);
+  const [prismUsed, setPrismUsed] = useState(false);
+  const [cloakUsed, setCloakUsed] = useState(false);
 
   const defeatedTiers = state.defeatedBossTiers || [];
+  const earnedTools = state.earnedToolIds || [];
+  const hasPrism = earnedTools.includes('oop-citadel');
+  const hasCloak = earnedTools.includes('design-patterns');
+  const hasSpanBlade = earnedTools.includes('zero-alloc-express');
 
   const startBoss = (boss: TierBoss) => {
     sfx.unlock();
@@ -42,6 +50,9 @@ export const BossGateModal: React.FC<BossGateModalProps> = ({
     setDamagePop(null);
     setFeedback(null);
     setVictory(false);
+    setEliminatedOpt(null);
+    setPrismUsed(false);
+    setCloakUsed(false);
   };
 
   const handleStrike = (optIdx: number) => {
@@ -59,12 +70,13 @@ export const BossGateModal: React.FC<BossGateModalProps> = ({
       window.setTimeout(() => {
         setDamagePop(null);
         setFeedback(null);
+        setEliminatedOpt(null);
         if (shieldIdx === 2) {
           setVictory(true);
           dispatch({
             type: 'DEFEAT_BOSS',
             tier: activeBoss.tier,
-            xp: activeBoss.xpReward,
+            xp: Math.round(activeBoss.xpReward * (hasSpanBlade ? 1.25 : 1)),
           });
           sfx.unlock();
         } else {
@@ -73,15 +85,24 @@ export const BossGateModal: React.FC<BossGateModalProps> = ({
       }, 1700);
     } else {
       sfx.error();
-      setDamagePop('SHIELD DEFLECTED!');
-      setFeedback({
-        ok: false,
-        text: 'The Boss deflected your strike! Re-examine the .NET runtime behavior and strike again.',
-      });
+      if (hasCloak && !cloakUsed) {
+        setCloakUsed(true);
+        setDamagePop('DECORATOR CLOAK ABSORBED!');
+        setFeedback({
+          ok: false,
+          text: `Your Decorator Cloak absorbed the counter-strike! Clue: ${stage.explanation.split('.')[0]}.`,
+        });
+      } else {
+        setDamagePop('SHIELD DEFLECTED!');
+        setFeedback({
+          ok: false,
+          text: 'The Boss deflected your strike! Re-examine the .NET runtime behavior and strike again.',
+        });
+      }
       window.setTimeout(() => {
         setDamagePop(null);
         setFeedback(null);
-      }, 1500);
+      }, 1800);
     }
   };
 
@@ -255,9 +276,37 @@ export const BossGateModal: React.FC<BossGateModalProps> = ({
                 const stage = activeBoss.shields[shieldIdx];
                 return (
                   <div className="space-y-3">
-                    <div className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
-                      <ShieldAlert className="w-4 h-4 text-amber-400" />
-                      {stage.shieldName}
+                    <div className="flex items-center justify-between gap-2 flex-wrap">
+                      <div className="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-1.5">
+                        <ShieldAlert className="w-4 h-4 text-amber-400" />
+                        {stage.shieldName}
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {hasPrism && (
+                          <button
+                            type="button"
+                            disabled={prismUsed || Boolean(feedback)}
+                            onClick={() => {
+                              const wrong = stage.options
+                                .map((_, i) => i)
+                                .filter((i) => i !== stage.correctIndex);
+                              if (wrong.length > 0) {
+                                sfx.step();
+                                setPrismUsed(true);
+                                setEliminatedOpt(wrong[0]);
+                              }
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-purple-600/35 hover:bg-purple-600/55 disabled:opacity-40 border border-purple-400/50 text-[10px] font-bold text-purple-200 flex items-center gap-1"
+                          >
+                            <Wrench className="w-3 h-3" /> {prismUsed ? 'Prism Used' : 'Vtable Prism 50/50'}
+                          </button>
+                        )}
+                        {hasCloak && (
+                          <span className="px-2 py-1 rounded-lg bg-amber-500/15 border border-amber-400/40 text-[10px] font-bold text-amber-200">
+                            {cloakUsed ? 'Cloak Spent' : 'Cloak Shield Ready'}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <p className="text-sm text-slate-100 font-medium">
                       <RichText text={stage.prompt} />
@@ -265,17 +314,24 @@ export const BossGateModal: React.FC<BossGateModalProps> = ({
                     <CodeBlock code={stage.code} />
 
                     <div className="space-y-2">
-                      {stage.options.map((opt, oi) => (
-                        <button
-                          key={oi}
-                          type="button"
-                          disabled={Boolean(feedback)}
-                          onClick={() => handleStrike(oi)}
-                          className="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-900/90 hover:bg-purple-600/30 border border-slate-700 hover:border-amber-400 disabled:opacity-60 text-xs sm:text-sm text-slate-100 transition-all"
-                        >
-                          <RichText text={opt} />
-                        </button>
-                      ))}
+                      {stage.options.map((opt, oi) => {
+                        const eliminated = oi === eliminatedOpt;
+                        return (
+                          <button
+                            key={oi}
+                            type="button"
+                            disabled={Boolean(feedback) || eliminated}
+                            onClick={() => handleStrike(oi)}
+                            className={`w-full text-left px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm transition-all ${
+                              eliminated
+                                ? 'bg-slate-950/40 border-slate-800 text-slate-600 line-through opacity-45 cursor-not-allowed'
+                                : 'bg-slate-900/90 hover:bg-purple-600/30 border-slate-700 hover:border-amber-400 disabled:opacity-60 text-slate-100'
+                            }`}
+                          >
+                            <RichText text={opt} />
+                          </button>
+                        );
+                      })}
                     </div>
 
                     {feedback && (

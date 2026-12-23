@@ -24,10 +24,12 @@ import { sfx } from '../engine/sfx';
 import { useGame } from '../store/useGameStore';
 import { DistrictDefinition, DistrictId } from '../types/game';
 import { CodeBlock } from './CodeBlock';
+import { LearnAndEarnView } from './LearnAndEarnView';
 import { MissionRunner } from './MissionRunner';
 import { RichText } from './RichText';
+import { GraduationCap } from 'lucide-react';
 
-export type WorkspaceTab = 'visualize' | 'missions' | 'codex';
+export type WorkspaceTab = 'learn' | 'visualize' | 'missions' | 'codex';
 export type PracticeLayout = 'focus' | 'split';
 
 interface DistrictWorkspaceProps {
@@ -107,8 +109,9 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
     nextDistrict &&
     (state.settings.freeRoam || state.districts[nextDistrict.id]?.unlocked);
 
-  const isPracticeTab = tab === 'missions' || tab === 'codex';
+  const isPracticeTab = tab === 'learn' || tab === 'missions' || tab === 'codex';
   const isFocusStudio = isPracticeTab && practiceLayout === 'focus';
+  const toolEarned = (state.earnedToolIds || []).includes(district.id);
 
   const toneStyle: Record<string, string> = {
     cyan: 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200',
@@ -263,21 +266,36 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
       {/* Tabs */}
       {(!mobileCollapsed || isFocusStudio) && (
         <>
-          <div className="grid grid-cols-3 gap-1 p-2 border-b border-slate-800/70 bg-slate-950/40 shrink-0">
+          <div className="grid grid-cols-4 gap-1 p-2 border-b border-slate-800/70 bg-slate-950/40 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                sfx.click();
+                onChangeTab('learn');
+              }}
+              className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all ${
+                tab === 'learn'
+                  ? 'bg-amber-500/25 border border-amber-400/60 text-amber-100'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              <span className="truncate">1. Learn {toolEarned ? '✓' : '& Earn'}</span>
+            </button>
             <button
               type="button"
               onClick={() => {
                 sfx.click();
                 onChangeTab('visualize');
               }}
-              className={`py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+              className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all ${
                 tab === 'visualize'
                   ? 'bg-purple-600/30 border border-purple-400/50 text-white'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Cpu className="w-3.5 h-3.5 text-cyan-400" />
-              3D Simulator
+              <Cpu className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <span className="truncate">2. 3D Sim</span>
             </button>
             <button
               type="button"
@@ -285,14 +303,14 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
                 sfx.click();
                 onChangeTab('missions');
               }}
-              className={`py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+              className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all ${
                 tab === 'missions'
                   ? 'bg-purple-600/30 border border-purple-400/50 text-white'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Target className="w-3.5 h-3.5 text-amber-400" />
-              Missions ({completedCount}/{district.missions.length})
+              <Target className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+              <span className="truncate">3. Play ({completedCount}/{district.missions.length})</span>
             </button>
             <button
               type="button"
@@ -300,19 +318,28 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
                 sfx.click();
                 onChangeTab('codex');
               }}
-              className={`py-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
+              className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center justify-center gap-1 transition-all ${
                 tab === 'codex'
                   ? 'bg-purple-600/30 border border-purple-400/50 text-white'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
-              Codex &amp; Recall
+              <BookOpen className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span className="truncate">4. Codex</span>
             </button>
           </div>
 
           {/* Scrollable Body */}
           <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+            {tab === 'learn' && (
+              <LearnAndEarnView
+                districtId={district.id}
+                isWideFocus={isFocusStudio}
+                onProceedToSimulator={() => onChangeTab('visualize')}
+                onProceedToMissions={() => onChangeTab('missions')}
+              />
+            )}
+
             {tab === 'visualize' && (
               <>
                 <p className="text-xs text-slate-300 leading-relaxed">
@@ -496,7 +523,7 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
                 <div className="rounded-2xl bg-slate-900/65 border border-slate-800 p-4 sm:p-5 space-y-4">
                   <div className="flex items-center justify-between gap-2 pb-2 border-b border-slate-800/80">
                     <h3 className="text-sm sm:text-base font-bold text-white">
-                      {activeMission.title}
+                      <RichText text={activeMission.title} />
                     </h3>
                     <span className="text-xs font-mono text-amber-300 shrink-0">
                       +{activeMission.xp} XP
@@ -505,6 +532,7 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
                   <MissionRunner
                     mission={activeMission}
                     isWideFocus={isFocusStudio}
+                    earnedToolIds={state.earnedToolIds || []}
                     isCompleted={Boolean(
                       progress?.completedMissionIds.includes(activeMission.id)
                     )}

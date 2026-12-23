@@ -10,6 +10,7 @@ interface CrisisHudProps {
   score: number;
   combo: number;
   resolvedCount: number;
+  activeToolBadges?: string[];
   feedback: { ok: boolean; note: string } | null;
   finished: boolean;
   onAnswer: (isCorrect: boolean) => void;
@@ -23,6 +24,7 @@ export const CrisisHud: React.FC<CrisisHudProps> = ({
   score,
   combo,
   resolvedCount,
+  activeToolBadges = [],
   feedback,
   finished,
   onAnswer,
@@ -117,7 +119,7 @@ export const CrisisHud: React.FC<CrisisHudProps> = ({
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
               <span className="px-2.5 py-0.5 rounded bg-rose-500/25 border border-rose-500/60 text-rose-200 text-[10px] font-black tracking-wider flex items-center gap-1">
                 <ShieldAlert className="w-3 h-3" /> {incident.severity}
               </span>
@@ -125,6 +127,19 @@ export const CrisisHud: React.FC<CrisisHudProps> = ({
                 District: {district.order}. {district.name}
               </span>
             </div>
+
+            {activeToolBadges.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {activeToolBadges.map((b) => (
+                  <span
+                    key={b}
+                    className="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-400/45 text-[10px] font-bold text-amber-200"
+                  >
+                    ⚡ {b}
+                  </span>
+                ))}
+              </div>
+            )}
 
             <div>
               <h3 className="font-display text-base sm:text-lg font-extrabold text-white">

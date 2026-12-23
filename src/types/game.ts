@@ -165,6 +165,8 @@ export interface PlayerState {
   placementTier: Tier | null;
   welcomeDismissed?: boolean;
   defeatedBossTiers?: Tier[];
+  earnedToolIds?: DistrictId[];
+  forgeCoins?: number;
   bestCrisisScore?: number;
   interviewsPassed?: number;
   notes?: Record<string, string>;

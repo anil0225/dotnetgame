@@ -14,6 +14,7 @@ import {
   Swords,
   Volume2,
   VolumeX,
+  Wrench,
   Zap,
 } from 'lucide-react';
 import { sfx } from '../engine/sfx';
@@ -24,6 +25,7 @@ interface TopBarProps {
   crisisActive: boolean;
   isPracticing?: boolean;
   onToggleCrisis: () => void;
+  onOpenToolkit: () => void;
   onOpenBosses: () => void;
   onOpenInterview: () => void;
   onOpenRadar: () => void;
@@ -42,6 +44,7 @@ export const TopBar: React.FC<TopBarProps> = ({
   crisisActive,
   isPracticing = false,
   onToggleCrisis,
+  onOpenToolkit,
   onOpenBosses,
   onOpenInterview,
   onOpenRadar,
@@ -139,6 +142,19 @@ export const TopBar: React.FC<TopBarProps> = ({
       <div className="pointer-events-auto blueprint-glass rounded-2xl px-1.5 py-1.5 flex items-center gap-1 shrink-0">
         {/* Desktop Pillar Tabs (Moved to MobileBottomNav on <768px) */}
         <div className="hidden md:flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              sfx.click();
+              onOpenToolkit();
+            }}
+            className="px-2 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-[11px] font-bold text-amber-200 flex items-center gap-1"
+            title="Architect’s Toolkit — Learn & Forge 12 .NET Tools"
+          >
+            <Wrench className="w-3.5 h-3.5 text-amber-400" />
+            <span>Tools {(state.earnedToolIds || []).length}/12</span>
+          </button>
+
           <button
             type="button"
             onClick={() => {

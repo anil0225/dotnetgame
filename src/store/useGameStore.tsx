@@ -46,6 +46,8 @@ export function createInitialPlayerState(): PlayerState {
     placementTier: null,
     welcomeDismissed: false,
     defeatedBossTiers: [],
+    earnedToolIds: [],
+    forgeCoins: 0,
     bestCrisisScore: 0,
     interviewsPassed: 0,
     notes: {},
@@ -111,6 +113,7 @@ function hydrateState(): PlayerState {
 
 type Action =
   | { type: 'COMPLETE_SIMULATOR'; districtId: DistrictId }
+  | { type: 'EARN_TOOL'; districtId: DistrictId; xp: number; coins: number }
   | { type: 'COMPLETE_MISSION'; districtId: DistrictId; missionId: string; xp: number }
   | { type: 'REVIEW_CARD'; cardId: string; quality: ReviewQuality }
   | { type: 'AWARD_CRISIS_XP'; amount: number; score?: number }
@@ -154,6 +157,28 @@ function reducer(state: PlayerState, action: Action): PlayerState {
   const realNow = Date.now();
 
   switch (action.type) {
+    case 'EARN_TOOL': {
+      const prevTools = state.earnedToolIds || [];
+      const already = prevTools.includes(action.districtId);
+      const nextTools = already ? prevTools : [...prevTools, action.districtId];
+      const hasSpanBlade = nextTools.includes('zero-alloc-express');
+      const bonusXp = already ? 0 : Math.round(action.xp * (hasSpanBlade ? 1.25 : 1));
+      const cur = state.districts[action.districtId];
+      return {
+        ...state,
+        xp: state.xp + bonusXp,
+        forgeCoins: (state.forgeCoins || 0) + (already ? 0 : action.coins),
+        earnedToolIds: nextTools,
+        updatedAt: realNow,
+        districts: cur
+          ? {
+              ...state.districts,
+              [action.districtId]: { ...cur, unlocked: true },
+            }
+          : state.districts,
+      };
+    }
+
     case 'COMPLETE_SIMULATOR': {
       const cur = state.districts[action.districtId];
       if (!cur || cur.simulatorCompleted) return state;
@@ -226,10 +251,14 @@ function reducer(state: PlayerState, action: Action): PlayerState {
       }
 
       const bonusXp = newlyMastered ? 150 : 0;
+      const hasSpanBlade = (state.earnedToolIds || []).includes('zero-alloc-express');
+      const baseXp = (alreadyDone ? 15 : action.xp) + bonusXp;
+      const totalGain = Math.round(baseXp * (hasSpanBlade ? 1.25 : 1));
 
       return {
         ...state,
-        xp: state.xp + (alreadyDone ? 15 : action.xp) + bonusXp,
+        xp: state.xp + totalGain,
+        forgeCoins: (state.forgeCoins || 0) + (alreadyDone ? 5 : 25),
         updatedAt: realNow,
         districts: nextDistricts,
         reviews: nextReviews,

@@ -281,6 +281,13 @@ export function smartMergeStates(
         ...(incoming.defeatedBossTiers || []),
       ])
     ) as (1 | 2 | 3)[],
+    earnedToolIds: Array.from(
+      new Set([
+        ...(current.earnedToolIds || []),
+        ...(incoming.earnedToolIds || []),
+      ])
+    ) as DistrictId[],
+    forgeCoins: Math.max(current.forgeCoins || 0, incoming.forgeCoins || 0),
     bestCrisisScore: Math.max(
       current.bestCrisisScore || 0,
       incoming.bestCrisisScore || 0
