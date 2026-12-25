@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { getProceduralTextures } from './textures';
 
@@ -55,11 +56,12 @@ export const CelebrationBurst: React.FC<CelebrationBurstProps> = ({ triggerKey, 
     <group ref={groupRef} visible={false}>
       {seeds.map((_, i) => (
         <mesh key={i}>
-          <octahedronGeometry args={[0.08, 0]} />
+          <octahedronGeometry args={[0.075, 0]} />
           <meshStandardMaterial
-            color={i % 2 === 0 ? '#FDE047' : color}
+            color={i % 2 === 0 ? '#FEF08A' : color}
             emissive={i % 2 === 0 ? '#F59E0B' : color}
-            emissiveIntensity={2.1}
+            emissiveIntensity={2.4}
+            toneMapped={false}
           />
         </mesh>
       ))}
@@ -79,8 +81,14 @@ interface IslandBaseProps {
   paused?: boolean;
 }
 
+/**
+ * Clean Monument-Valley-inspired Luminous Alabaster & Brushed Gold Sanctuary Plinth:
+ * - Zero cluttered perimeter matchstick pillars or cone trees so each district's hero landmark shines
+ * - Warm sunlit veined alabaster marble top + chamfered champagne-gold cornice + sculpted dark-slate floating stone underside
+ * - Baked single-frame ContactShadows so landmarks sit naturally grounded on the deck
+ * - Selective-Bloom luminous levitation spire & celestial rim halo
+ */
 export const IslandBase: React.FC<IslandBaseProps> = ({
-  accentColor,
   ringColor,
   isLocked,
   isSelected,
@@ -100,170 +108,154 @@ export const IslandBase: React.FC<IslandBaseProps> = ({
     if (paused) return;
     const t = clock.getElapsedTime();
     if (outerRingRef.current) {
-      outerRingRef.current.rotation.z = t * (isUnderCrisis ? 0.55 : isDrifting ? 0.75 : 0.22);
+      outerRingRef.current.rotation.z = t * (isUnderCrisis ? 0.55 : isDrifting ? 0.72 : 0.18);
     }
     if (spireCrystalRef.current) {
-      spireCrystalRef.current.rotation.y = t * 0.55;
+      spireCrystalRef.current.rotation.y = t * 0.5;
     }
     if (crisisBeaconRef.current) {
-      // Calm 0.5Hz breathing amber-rose aura (no jarring strobe!)
-      const s = 1 + Math.sin(t * 2.8) * 0.06;
+      const s = 1 + Math.sin(t * 2.8) * 0.05;
       crisisBeaconRef.current.scale.set(s, s, 1);
     }
   });
 
   const activeRingColor = isUnderCrisis ? '#F43F5E' : ringColor;
   const rimIntensity = isUnderCrisis
-    ? 1.65
+    ? 2.1
     : isSelected
-      ? 1.55
+      ? 1.9
       : isHovered
-        ? 1.35
+        ? 1.65
         : isLocked
-          ? 0.15
+          ? 0.2
           : isDrifting
-            ? 1.35
-            : 0.85;
-
-  const pillarAngles = [0, 1, 2, 3, 4, 5].map((i) => (i * Math.PI) / 3);
+            ? 1.7
+            : 1.35;
 
   return (
     <group>
-      {/* Main Veined Marble Octagonal Palace Plinth */}
-      <mesh position={[0, -0.16, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[2.28, 1.96, 0.34, 12]} />
+      {/* Upper Sunlit Alabaster Sanctuary Deck (Warm High-Contrast Marble) */}
+      <mesh position={[0, -0.02, 0]} receiveShadow castShadow>
+        <cylinderGeometry args={[2.12, 2.18, 0.14, 12]} />
         <meshPhysicalMaterial
-          color={isLocked ? '#1E1B33' : '#EAE4F2'}
           map={tex.deckMetal}
           bumpMap={tex.deckBump}
-          bumpScale={0.035}
-          metalness={0.35}
-          roughness={0.22}
-          clearcoat={0.85}
-          clearcoatRoughness={0.14}
+          bumpScale={0.015}
+          color={isLocked ? '#4B4869' : '#FFFDF8'}
+          metalness={0.08}
+          roughness={0.34}
+          clearcoat={0.45}
+          clearcoatRoughness={0.25}
         />
       </mesh>
 
-      {/* 24k Gold Upper Cornice Molding */}
-      <mesh position={[0, 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[2.24, 0.048, 12, 48]} />
+      {/* Beveled 24k Champagne-Gold Rim Cornice */}
+      <mesh position={[0, 0.045, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.14, 0.042, 12, 48]} />
         <meshStandardMaterial
           map={tex.brushedBrass}
-          color={isLocked ? '#475569' : '#FDE08D'}
-          metalness={0.92}
-          roughness={0.18}
+          color={isLocked ? '#64748B' : '#FDE68A'}
+          metalness={0.88}
+          roughness={0.22}
         />
       </mesh>
 
-      {/* Polished Inlaid Compass Mosaic Floor */}
-      <mesh position={[0, 0.025, 0]} receiveShadow>
-        <cylinderGeometry args={[2.06, 2.06, 0.03, 24]} />
+      {/* Soft Baked Contact Shadow on Marble Floor — Grounds Every Monument & GLB Model */}
+      <ContactShadows
+        position={[0, 0.054, 0]}
+        opacity={isLocked ? 0.22 : 0.44}
+        scale={4.3}
+        blur={2.1}
+        far={2.4}
+        resolution={256}
+        frames={1}
+        color="#1E1B4B"
+      />
+
+      {/* Stepped Carved Twilight-Sandstone Mid-Plinth */}
+      <mesh position={[0, -0.22, 0]} castShadow>
+        <cylinderGeometry args={[2.16, 1.82, 0.28, 12]} />
         <meshPhysicalMaterial
-          map={tex.deckMetal}
-          bumpMap={tex.deckBump}
-          bumpScale={0.02}
-          color={isLocked ? '#3B3654' : '#DDD6FE'}
-          metalness={0.32}
+          color={isLocked ? '#1E1B33' : '#312A56'}
+          metalness={0.24}
+          roughness={0.48}
+          clearcoat={0.25}
+        />
+      </mesh>
+
+      {/* Gold Waist Accent Band */}
+      <mesh position={[0, -0.35, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[1.82, 0.024, 8, 36]} />
+        <meshStandardMaterial
+          color={isLocked ? '#475569' : '#E5B84B'}
+          metalness={0.85}
           roughness={0.24}
-          clearcoat={0.75}
         />
       </mesh>
 
-      {/* Stepped Carved Stone Underside Foundation */}
-      <mesh position={[0, -0.5, 0]}>
-        <cylinderGeometry args={[1.68, 0.72, 0.42, 12]} />
-        <meshPhysicalMaterial
-          color="#1E1B3A"
-          metalness={0.3}
-          roughness={0.38}
-          clearcoat={0.4}
+      {/* Faceted Floating Stone Under-Cliff */}
+      <mesh position={[0, -0.62, 0]}>
+        <cylinderGeometry args={[1.76, 0.56, 0.56, 8]} />
+        <meshStandardMaterial
+          color="#1D1938"
+          metalness={0.18}
+          roughness={0.72}
+          flatShading
         />
       </mesh>
 
-      {/* Hanging Glowing Faceted Levitation Crystal Spire */}
-      <mesh ref={spireCrystalRef} position={[0, -1.04, 0]} rotation={[Math.PI, 0, 0]}>
-        <coneGeometry args={[0.48, 0.82, 6]} />
-        <meshPhysicalMaterial
+      {/* Hanging Luminous Faceted Levitation Crystal (Selective Bloom Target!) */}
+      <mesh ref={spireCrystalRef} position={[0, -1.14, 0]} rotation={[Math.PI, 0, 0]}>
+        <coneGeometry args={[0.42, 0.78, 6]} />
+        <meshStandardMaterial
           color={activeRingColor}
           emissive={activeRingColor}
-          emissiveIntensity={isLocked ? 0.15 : 1.15}
-          roughness={0.1}
+          emissiveIntensity={isLocked ? 0.15 : 1.7}
+          roughness={0.15}
           metalness={0.2}
-          clearcoat={1}
-          transparent
-          opacity={0.9}
+          toneMapped={!isLocked}
         />
       </mesh>
 
-      {/* 6 Classical Ivory-and-Gold Lantern Pillars + Miniature Ornamental Cypress Planters */}
-      {pillarAngles.map((ang, i) => {
-        const px = Math.cos(ang) * 2.08;
-        const pz = Math.sin(ang) * 2.08;
-        const tx = Math.cos(ang + 0.52) * 1.92;
-        const tz = Math.sin(ang + 0.52) * 1.92;
-        return (
-          <group key={i}>
-            {/* Classical Marble Column + Warm Glowing Crystal Lantern */}
-            <group position={[px, 0.18, pz]}>
-              <mesh castShadow>
-                <cylinderGeometry args={[0.055, 0.072, 0.34, 12]} />
-                <meshPhysicalMaterial color="#F1EDE4" roughness={0.28} clearcoat={0.5} />
-              </mesh>
-              <mesh position={[0, 0.18, 0]}>
-                <cylinderGeometry args={[0.085, 0.06, 0.05, 10]} />
-                <meshStandardMaterial color="#F5C556" metalness={0.9} roughness={0.2} />
-              </mesh>
-              <mesh position={[0, 0.27, 0]}>
-                <octahedronGeometry args={[0.068, 0]} />
-                <meshStandardMaterial
-                  color={isLocked ? '#475569' : '#FEF08A'}
-                  emissive={isLocked ? '#1E293B' : '#F59E0B'}
-                  emissiveIntensity={isLocked ? 0.15 : 1.9}
-                />
-              </mesh>
-            </group>
-
-            {/* Ornamental Miniature Emerald Cypress Tree in Gold Planter (on 3 alternating edges) */}
-            {!isLocked && i % 2 === 0 && (
-              <group position={[tx, 0.04, tz]}>
-                <mesh position={[0, 0.08, 0]} castShadow>
-                  <cylinderGeometry args={[0.14, 0.1, 0.15, 10]} />
-                  <meshStandardMaterial color="#D49A2A" metalness={0.85} roughness={0.24} />
-                </mesh>
-                <mesh position={[0, 0.26, 0]} castShadow>
-                  <coneGeometry args={[0.15, 0.34, 8]} />
-                  <meshStandardMaterial color="#059669" roughness={0.65} />
-                </mesh>
-                <mesh position={[0, 0.42, 0]} castShadow>
-                  <coneGeometry args={[0.11, 0.28, 8]} />
-                  <meshStandardMaterial color="#10B981" roughness={0.6} />
-                </mesh>
-              </group>
-            )}
-          </group>
-        );
-      })}
-
-      {/* Outer Celestial Filigree Halo Ring */}
-      <mesh ref={outerRingRef} position={[0, 0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[2.42, isSelected ? 0.055 : 0.038, 12, 48]} />
+      {/* Outer Luminous Celestial Orbit Ring (Selective Bloom Target!) */}
+      <mesh ref={outerRingRef} position={[0, 0.01, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[2.38, isSelected ? 0.044 : 0.03, 12, 64]} />
         <meshStandardMaterial
           color={activeRingColor}
           emissive={activeRingColor}
           emissiveIntensity={rimIntensity}
-          metalness={0.55}
-          roughness={0.18}
+          metalness={0.4}
+          roughness={0.2}
+          toneMapped={isLocked}
         />
       </mesh>
 
-      {/* Crisis Emergency Beacon Ring (calm breathing glow) */}
+      {/* 4 Subtle Cardinal Gold Waymarkers (Clean Silhouette — Zero Clutter) */}
+      {[0, Math.PI / 2, Math.PI, (3 * Math.PI) / 2].map((ang, i) => (
+        <mesh
+          key={i}
+          position={[Math.cos(ang) * 2.14, 0.07, Math.sin(ang) * 2.14]}
+          rotation={[0, -ang, 0]}
+        >
+          <octahedronGeometry args={[0.055, 0]} />
+          <meshStandardMaterial
+            color={isLocked ? '#475569' : '#FEF08A'}
+            emissive={isLocked ? '#1E293B' : '#F59E0B'}
+            emissiveIntensity={isLocked ? 0.1 : 1.6}
+            toneMapped={isLocked}
+          />
+        </mesh>
+      ))}
+
+      {/* Crisis Emergency Beacon Ring */}
       {isUnderCrisis && (
-        <mesh ref={crisisBeaconRef} position={[0, 1.38, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[2.0, 0.048, 10, 36]} />
+        <mesh ref={crisisBeaconRef} position={[0, 1.48, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[2.05, 0.044, 10, 48]} />
           <meshStandardMaterial
             color="#F43F5E"
             emissive="#F43F5E"
-            emissiveIntensity={1.6}
+            emissiveIntensity={2.2}
+            toneMapped={false}
           />
         </mesh>
       )}
@@ -271,11 +263,12 @@ export const IslandBase: React.FC<IslandBaseProps> = ({
       {/* Extra Emerald Mastery Halo */}
       {isFresh && !isLocked && !isUnderCrisis && (
         <mesh position={[0, -0.05, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[2.56, 0.025, 8, 48]} />
+          <torusGeometry args={[2.52, 0.024, 8, 64]} />
           <meshStandardMaterial
             color="#10B981"
             emissive="#10B981"
-            emissiveIntensity={1.35}
+            emissiveIntensity={1.65}
+            toneMapped={false}
           />
         </mesh>
       )}

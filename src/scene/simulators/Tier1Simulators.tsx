@@ -1,7 +1,8 @@
 import React, { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { RoundedBox } from '@react-three/drei';
 import * as THREE from 'three';
-import { HumanoidEngineer } from '../RealisticAvatar';
+import { GlbAsset } from '../GlbAsset';
 import { getProceduralTextures } from '../textures';
 
 export interface SimProps {
@@ -13,26 +14,25 @@ export interface SimProps {
 }
 
 /* ============================================================================
- * 1. TYPE FOUNDRY — Articulated Robotic Forge Arm + Stack Press + Glass Heap Core + Forge Operator
+ * 1. TYPE FOUNDRY — Sculpted Stack Altar + Real CC0 Forge Cog + Frosted-Glass Heap Sanctum
  * ============================================================================ */
 export const TypeFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
-  const pistonRef = useRef<THREE.Group>(null);
-  const armBaseRef = useRef<THREE.Group>(null);
-  const forearmRef = useRef<THREE.Group>(null);
-  const heapCoreRef = useRef<THREE.Group>(null);
+  const cogRef = useRef<THREE.Group>(null);
+  const valueCrystalRef = useRef<THREE.Mesh>(null);
   const copyIngotRef = useRef<THREE.Mesh>(null);
-  const boxingDroneRef = useRef<THREE.Group>(null);
+  const heapCoreRef = useRef<THREE.Group>(null);
+  const boxingOrbRef = useRef<THREE.Group>(null);
 
   const tex = useMemo(() => getProceduralTextures(), []);
 
-  // Curved fiber-optic conduit geometry connecting Stack Forge to Heap Core
+  // Luminous arched energy conduit linking Stack Altar to Managed Heap Sanctum
   const conduitGeo = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.4, 0.45, -0.15),
-      new THREE.Vector3(0, 0.92, -0.25),
-      new THREE.Vector3(0.5, 0.72, -0.1),
+      new THREE.Vector3(-0.68, 0.56, -0.05),
+      new THREE.Vector3(0.0, 1.18, -0.18),
+      new THREE.Vector3(0.76, 0.72, -0.05),
     ]);
-    return new THREE.TubeGeometry(curve, 24, 0.032, 10, false);
+    return new THREE.TubeGeometry(curve, 28, 0.028, 12, false);
   }, []);
 
   const isStackStep = cue === 'stack-value' || cue === 'stack-copy' || cue === 'idle';
@@ -43,213 +43,158 @@ export const TypeFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
   useFrame(({ clock }) => {
     if (paused) return;
     const t = clock.getElapsedTime();
-    if (pistonRef.current) {
-      // Only stamp decisively during Stack steps; rest raised during Heap/Boxing/Record steps
-      const targetY = isStackStep ? 1.48 - Math.pow(Math.abs(Math.sin(t * 2.2)), 2) * 0.24 : 1.52;
-      pistonRef.current.position.y = THREE.MathUtils.lerp(pistonRef.current.position.y, targetY, 0.14);
+    if (cogRef.current) {
+      cogRef.current.rotation.z = t * (isStackStep ? 0.75 : 0.25);
+    }
+    if (valueCrystalRef.current) {
+      valueCrystalRef.current.position.y = 0.54 + Math.sin(t * 2.2) * 0.04;
+      valueCrystalRef.current.rotation.y = t * 0.5;
     }
     if (copyIngotRef.current) {
       const targetScale = isCopy ? 1 : 0.001;
       const s = THREE.MathUtils.lerp(copyIngotRef.current.scale.x, targetScale, 0.14);
       copyIngotRef.current.scale.setScalar(s);
       copyIngotRef.current.visible = s > 0.02;
-    }
-    if (armBaseRef.current && forearmRef.current) {
-      armBaseRef.current.rotation.y = Math.sin(t * 1.1) * 0.42;
-      forearmRef.current.rotation.z = -0.35 + Math.sin(t * 2.2) * 0.22;
+      if (s > 0.02) copyIngotRef.current.rotation.y = -t * 0.65;
     }
     if (heapCoreRef.current) {
-      heapCoreRef.current.position.y = 1.02 + Math.sin(t * 1.8) * 0.08;
-      heapCoreRef.current.rotation.y = t * 0.65;
+      heapCoreRef.current.position.y = 1.04 + Math.sin(t * 1.7) * 0.07;
+      heapCoreRef.current.rotation.y = t * 0.6;
     }
-    if (boxingDroneRef.current) {
+    if (boxingOrbRef.current) {
       const targetScale = isBoxing || isRecord ? 1 : 0.001;
-      const s = THREE.MathUtils.lerp(boxingDroneRef.current.scale.x, targetScale, 0.14);
-      boxingDroneRef.current.scale.setScalar(s);
-      boxingDroneRef.current.visible = s > 0.02;
+      const s = THREE.MathUtils.lerp(boxingOrbRef.current.scale.x, targetScale, 0.14);
+      boxingOrbRef.current.scale.setScalar(s);
+      boxingOrbRef.current.visible = s > 0.02;
       if (s > 0.02) {
-        const p = (t * 0.55) % 1;
-        // Directional arc from Stack (-0.65) -> Heap (+0.82)
-        boxingDroneRef.current.position.x = THREE.MathUtils.lerp(-0.65, 0.82, p);
-        boxingDroneRef.current.position.y = 1.1 + Math.sin(p * Math.PI) * 0.52;
-        boxingDroneRef.current.rotation.y = t * 2;
+        const p = (t * 0.5) % 1;
+        boxingOrbRef.current.position.x = THREE.MathUtils.lerp(-0.68, 0.78, p);
+        boxingOrbRef.current.position.y = 1.15 + Math.sin(p * Math.PI) * 0.45;
+        boxingOrbRef.current.rotation.y = t * 2.1;
       }
     }
   });
 
   return (
     <group position={[0, 0.06, 0]}>
-      {/* === LEFT: HYDRAULIC STACK STAMPING FORGE === */}
-      <group position={[-0.78, 0, -0.1]}>
-        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.92, 0.28, 0.82]} />
-          <meshPhysicalMaterial
-            map={tex.hazardStripes}
-            color="#CBD5E1"
-            metalness={0.65}
-            roughness={0.35}
-          />
-        </mesh>
-        {[-0.36, 0.36].map((x, i) => (
-          <group key={i} position={[x, 0.85, 0]}>
-            <mesh castShadow>
-              <cylinderGeometry args={[0.06, 0.075, 1.38, 14]} />
-              <meshStandardMaterial color="#64748B" metalness={0.92} roughness={0.18} />
-            </mesh>
-            <mesh position={[0, 0.35, 0]}>
-              <cylinderGeometry args={[0.088, 0.088, 0.14, 14]} />
-              <meshStandardMaterial map={tex.brushedBrass} metalness={0.88} roughness={0.22} />
-            </mesh>
-          </group>
-        ))}
-        <mesh position={[0, 1.56, 0]} castShadow>
-          <boxGeometry args={[0.96, 0.18, 0.36]} />
-          <meshPhysicalMaterial color="#1E293B" metalness={0.82} roughness={0.25} />
-        </mesh>
-        <group ref={pistonRef} position={[0, 1.4, 0]}>
-          <mesh position={[0, -0.18, 0]}>
-            <cylinderGeometry args={[0.1, 0.1, 0.36, 16]} />
-            <meshStandardMaterial color="#E2E8F0" metalness={0.95} roughness={0.12} />
-          </mesh>
-          <mesh position={[0, -0.38, 0]}>
-            <boxGeometry args={[0.42, 0.08, 0.42]} />
-            <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.3} />
-          </mesh>
+      {/* === LEFT: CHAMFERED STACK VALUE ALTAR + SCULPTED CC0 FORGE COG === */}
+      <group position={[-0.78, 0, -0.05]}>
+        <RoundedBox args={[0.98, 0.26, 0.88]} radius={0.05} smoothness={4} position={[0, 0.13, 0]} castShadow receiveShadow>
+          <meshPhysicalMaterial color="#312A56" metalness={0.35} roughness={0.28} clearcoat={0.5} />
+        </RoundedBox>
+        <RoundedBox args={[0.76, 0.12, 0.68]} radius={0.03} smoothness={4} position={[0, 0.3, 0]} castShadow>
+          <meshStandardMaterial map={tex.brushedBrass} color="#FDE68A" metalness={0.88} roughness={0.22} />
+        </RoundedBox>
+
+        {/* Sculpted CC0 Forge Cog Wheel mounted cleanly behind the Stack Altar */}
+        <group ref={cogRef} position={[0, 0.92, -0.34]}>
+          <GlbAsset model="factory-cog" targetHeight={0.95} fitMode="max" position={[0, -0.47, 0]} rotation={[Math.PI / 2, 0, 0]} />
         </group>
 
-        {/* Value-Type Ingots */}
-        <mesh position={[0, 0.42, 0]} castShadow>
-          <boxGeometry args={[0.46, 0.24, 0.46]} />
-          <meshPhysicalMaterial
-            color={accent}
-            emissive={accent}
-            emissiveIntensity={0.5}
-            metalness={0.65}
-            roughness={0.16}
-            clearcoat={0.9}
-          />
+        {/* Primary Value-Type Beveled Crystal Block */}
+        <mesh ref={valueCrystalRef} position={[0, 0.54, 0.05]} castShadow>
+          <RoundedBox args={[0.38, 0.28, 0.38]} radius={0.05} smoothness={4}>
+            <meshPhysicalMaterial
+              color={accent}
+              emissive={accent}
+              emissiveIntensity={1.25}
+              metalness={0.25}
+              roughness={0.14}
+              clearcoat={1}
+              toneMapped={false}
+            />
+          </RoundedBox>
         </mesh>
-        <mesh ref={copyIngotRef} position={[0, 0.72, 0]} castShadow scale={0.001} visible={false}>
-          <boxGeometry args={[0.42, 0.22, 0.42]} />
-          <meshPhysicalMaterial
-            color="#38BDF8"
-            emissive="#0EA5E9"
-            emissiveIntensity={0.75}
-            metalness={0.6}
-            roughness={0.15}
-            clearcoat={1}
-          />
+
+        {/* Independent Copy Ingot (appears on stack-copy / boxing / record cues) */}
+        <mesh ref={copyIngotRef} position={[0, 0.94, 0.05]} castShadow scale={0.001} visible={false}>
+          <RoundedBox args={[0.32, 0.22, 0.32]} radius={0.04} smoothness={4}>
+            <meshPhysicalMaterial
+              color="#38BDF8"
+              emissive="#38BDF8"
+              emissiveIntensity={1.45}
+              roughness={0.12}
+              clearcoat={1}
+              toneMapped={false}
+            />
+          </RoundedBox>
         </mesh>
       </group>
 
-      {/* === CENTER: MULTI-JOINTED ROBOTIC WELDER ARM & CURVED FIBER CONDUIT === */}
+      {/* === CENTER: LUMINOUS ENERGY CONDUIT === */}
       <mesh geometry={conduitGeo}>
         <meshStandardMaterial
-          color={isBoxing ? '#F43F5E' : isRecord ? '#10B981' : '#A855F7'}
+          color={isBoxing ? '#F43F5E' : isRecord ? '#10B981' : '#C084FC'}
           emissive={isBoxing ? '#F43F5E' : isRecord ? '#10B981' : '#A855F7'}
-          emissiveIntensity={1.5}
+          emissiveIntensity={1.65}
+          toneMapped={false}
         />
       </mesh>
-      <group ref={armBaseRef} position={[0.02, 0.12, 0.56]}>
-        <mesh castShadow>
-          <cylinderGeometry args={[0.16, 0.22, 0.22, 14]} />
-          <meshStandardMaterial color="#334155" metalness={0.85} roughness={0.25} />
-        </mesh>
-        <mesh position={[0, 0.28, 0]} rotation={[0, 0, 0.25]} castShadow>
-          <boxGeometry args={[0.09, 0.42, 0.09]} />
-          <meshStandardMaterial color="#F59E0B" metalness={0.7} roughness={0.28} />
-        </mesh>
-        <group ref={forearmRef} position={[-0.08, 0.46, 0]}>
-          <mesh position={[-0.18, 0.08, 0]} rotation={[0, 0, Math.PI / 2 - 0.35]} castShadow>
-            <boxGeometry args={[0.07, 0.38, 0.07]} />
-            <meshStandardMaterial color="#CBD5E1" metalness={0.88} roughness={0.2} />
-          </mesh>
-          <mesh position={[-0.36, 0.16, 0]}>
-            <sphereGeometry args={[0.06, 12, 12]} />
-            <meshStandardMaterial color="#22D3EE" emissive="#22D3EE" emissiveIntensity={2.0} />
-          </mesh>
-        </group>
-      </group>
 
-      {/* === RIGHT: GLASS-ENCASED MANAGED HEAP CONTAINMENT CORE === */}
-      <group position={[0.84, 0, -0.08]}>
-        <mesh position={[0, 0.16, 0]} castShadow>
-          <cylinderGeometry args={[0.46, 0.56, 0.32, 18]} />
-          <meshPhysicalMaterial map={tex.serverRack} color="#CBD5E1" metalness={0.7} roughness={0.3} />
+      {/* === RIGHT: FROSTED-GLASS MANAGED HEAP SANCTUM === */}
+      <group position={[0.78, 0, -0.05]}>
+        <mesh position={[0, 0.14, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.5, 0.58, 0.28, 12]} />
+          <meshPhysicalMaterial color="#312A56" metalness={0.35} roughness={0.3} clearcoat={0.5} />
         </mesh>
-        <mesh position={[0, 0.34, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.38, 0.035, 10, 28]} />
+        <mesh position={[0, 0.3, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.45, 0.032, 10, 36]} />
           <meshStandardMaterial
-            color={isRecord ? '#10B981' : '#A855F7'}
+            color={isRecord ? '#10B981' : '#C084FC'}
             emissive={isRecord ? '#10B981' : '#A855F7'}
-            emissiveIntensity={1.5}
+            emissiveIntensity={1.6}
+            toneMapped={false}
           />
         </mesh>
-        <mesh position={[0, 0.96, 0]}>
-          <cylinderGeometry args={[0.44, 0.44, 1.15, 24, 1, true]} />
+
+        {/* Crystal Glass Containment Cylinder */}
+        <mesh position={[0, 0.94, 0]}>
+          <cylinderGeometry args={[0.45, 0.45, 1.24, 28, 1, true]} />
           <meshPhysicalMaterial
-            color="#C4B5FD"
+            color="#E9D5FF"
             transparent
-            opacity={0.24}
+            opacity={0.22}
             roughness={0.06}
+            metalness={0.1}
             clearcoat={1}
             side={THREE.DoubleSide}
           />
         </mesh>
-        <mesh position={[0, 1.54, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.44, 0.04, 10, 28]} />
-          <meshStandardMaterial color="#64748B" metalness={0.92} roughness={0.2} />
+        <mesh position={[0, 1.56, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.45, 0.038, 12, 36]} />
+          <meshStandardMaterial map={tex.brushedBrass} color="#FDE68A" metalness={0.9} roughness={0.2} />
         </mesh>
 
-        <group ref={heapCoreRef} position={[0, 1.02, 0]}>
+        {/* Levitating Managed Heap Reference Crystal */}
+        <group ref={heapCoreRef} position={[0, 1.04, 0]}>
           <mesh castShadow>
             <dodecahedronGeometry args={[0.28, 0]} />
             <meshPhysicalMaterial
-              color={isRecord ? '#10B981' : '#8B5CF6'}
-              emissive={isRecord ? '#10B981' : '#7C3AED'}
-              emissiveIntensity={0.9}
-              metalness={0.5}
-              roughness={0.14}
+              color={isRecord ? '#34D399' : '#A855F7'}
+              emissive={isRecord ? '#10B981' : '#9333EA'}
+              emissiveIntensity={1.5}
+              roughness={0.12}
               clearcoat={1}
+              toneMapped={false}
             />
           </mesh>
           <mesh rotation={[Math.PI / 3, 0, 0]}>
-            <torusGeometry args={[0.37, 0.022, 8, 28]} />
-            <meshStandardMaterial color="#E9D5FF" emissive="#A855F7" emissiveIntensity={1.4} />
+            <torusGeometry args={[0.38, 0.02, 10, 32]} />
+            <meshStandardMaterial color="#FDE68A" emissive="#F59E0B" emissiveIntensity={1.55} toneMapped={false} />
           </mesh>
         </group>
       </group>
 
-      {/* Miniature Animated Royal Forge Master */}
-      <HumanoidEngineer
-        position={[-0.78, 0.02, 0.92]}
-        rotation={[0, 0.5, 0]}
-        suitColor="#1E3A5F"
-        accentColor="#F5C556"
-        visorColor="#38BDF8"
-        hairColor="#7C2D12"
-        skinColor="#EAC09E"
-        scale={0.48}
-        pose="working"
-        holdTablet
-        paused={paused}
-      />
-
-      {/* Boxing Transfer Pod (spring scale-in) */}
-      <group ref={boxingDroneRef} position={[0, 1.45, 0.35]} scale={0.001} visible={false}>
+      {/* Boxing Allocation Transfer Crystal */}
+      <group ref={boxingOrbRef} position={[0, 1.35, 0.25]} scale={0.001} visible={false}>
         <mesh>
-          <boxGeometry args={[0.26, 0.26, 0.26]} />
-          <meshPhysicalMaterial
+          <octahedronGeometry args={[0.17, 0]} />
+          <meshStandardMaterial
             color={isBoxing ? '#F43F5E' : '#10B981'}
             emissive={isBoxing ? '#F43F5E' : '#10B981'}
-            emissiveIntensity={1.2}
-            transparent
-            opacity={0.78}
+            emissiveIntensity={2.0}
+            toneMapped={false}
           />
-        </mesh>
-        <mesh>
-          <boxGeometry args={[0.32, 0.32, 0.32]} />
-          <meshStandardMaterial color="#FFFFFF" wireframe />
         </mesh>
       </group>
     </group>
@@ -257,13 +202,12 @@ export const TypeFoundrySim: React.FC<SimProps> = ({ cue, accent, actionPulse = 
 };
 
 /* ============================================================================
- * 2. OOP CITADEL — Illuminated Glass-Facade Twin Fortress Towers + Portal Arch + Architect NPC
+ * 2. OOP CITADEL — Real Sculpted CC0 Castle Towers & Gate + Luminous Interface Halo & Prism
  * ============================================================================ */
 export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const pulseRef = useRef<THREE.Mesh>(null);
   const prismRef = useRef<THREE.Group>(null);
   const shieldRef = useRef<THREE.Mesh>(null);
-  const tex = useMemo(() => getProceduralTextures(), []);
 
   const isSealed = cue === 'sealed-boost' || actionPulse % 2 === 1;
   const isPrism = cue === 'pattern-prism';
@@ -272,19 +216,19 @@ export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0
     if (paused) return;
     const t = clock.getElapsedTime();
     if (pulseRef.current) {
-      const targetX = Math.sin(t * 2.1) > 0 ? 0.82 : -0.82;
-      pulseRef.current.position.x = THREE.MathUtils.lerp(pulseRef.current.position.x, targetX, 0.08);
-      pulseRef.current.position.y = 1.05 + Math.abs(Math.cos(t * 2.1)) * 0.42;
+      const targetX = Math.sin(t * 2.0) > 0 ? 0.88 : -0.88;
+      pulseRef.current.position.x = THREE.MathUtils.lerp(pulseRef.current.position.x, targetX, 0.075);
+      pulseRef.current.position.y = 1.48 + Math.abs(Math.cos(t * 2.0)) * 0.36;
     }
     if (prismRef.current) {
-      prismRef.current.rotation.y = t * 1.1;
-      prismRef.current.position.y = 0.65 + Math.sin(t * 2.2) * 0.05;
-      const targetS = isPrism ? 1.38 : 0.92;
+      prismRef.current.rotation.y = t * 1.05;
+      prismRef.current.position.y = 0.72 + Math.sin(t * 2.1) * 0.05;
+      const targetS = isPrism ? 1.35 : 1.0;
       const nextS = THREE.MathUtils.lerp(prismRef.current.scale.x, targetS, 0.12);
       prismRef.current.scale.setScalar(nextS);
     }
     if (shieldRef.current) {
-      shieldRef.current.rotation.y = -t * 0.85;
+      shieldRef.current.rotation.y = -t * 0.8;
       const targetS = isSealed ? 1 : 0.001;
       const nextS = THREE.MathUtils.lerp(shieldRef.current.scale.x, targetS, 0.14);
       shieldRef.current.scale.setScalar(nextS);
@@ -292,121 +236,98 @@ export const OopCitadelSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0
     }
   });
 
-  const renderTower = (x: number, color: string, emissive: string, showShield: boolean) => (
-    <group position={[x, 0, -0.1]}>
-      <mesh position={[0, 0.16, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.38, 0.44, 0.32, 8]} />
-        <meshPhysicalMaterial color="#1E293B" metalness={0.8} roughness={0.28} />
-      </mesh>
-      {/* Textured Illuminated Glass-Window Skyscraper Shaft */}
-      <mesh position={[0, 0.78, 0]} castShadow>
-        <cylinderGeometry args={[0.29, 0.34, 0.96, 8]} />
-        <meshPhysicalMaterial
-          map={tex.skyscraperGlass}
-          color="#E2E8F0"
-          emissive={emissive}
-          emissiveIntensity={0.22}
-          metalness={0.65}
-          roughness={0.18}
-          clearcoat={0.8}
-        />
-      </mesh>
-      <mesh position={[0, 1.32, 0]} castShadow>
-        <cylinderGeometry args={[0.36, 0.3, 0.16, 8]} />
-        <meshStandardMaterial color="#475569" metalness={0.88} roughness={0.22} />
-      </mesh>
-      <mesh position={[0, 1.66, 0]} castShadow>
-        <coneGeometry args={[0.26, 0.56, 8]} />
-        <meshPhysicalMaterial
-          color={color}
-          emissive={emissive}
-          emissiveIntensity={0.45}
-          metalness={0.65}
-          roughness={0.18}
-          clearcoat={0.9}
-        />
-      </mesh>
-      <mesh position={[0, 2.0, 0]}>
-        <sphereGeometry args={[0.06, 12, 12]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2.1} />
-      </mesh>
-      {showShield && (
-        <mesh ref={shieldRef} position={[0, 0.96, 0]} scale={0.001} visible={false}>
-          <cylinderGeometry args={[0.48, 0.52, 1.78, 6, 1, true]} />
-          <meshStandardMaterial color="#10B981" emissive="#10B981" emissiveIntensity={1.2} wireframe />
-        </mesh>
-      )}
-    </group>
-  );
-
   return (
-    <group position={[0, 0.06, 0]}>
-      {renderTower(-0.84, '#38BDF8', '#0284C7', false)}
-      {renderTower(0.84, '#A855F7', '#7C3AED', true)}
+    <group position={[0, 0.05, 0]}>
+      {/* Left Real CC0 Sculpted Fortress Tower (Concrete Implementation A) */}
+      <GlbAsset
+        model="citadel-tower"
+        targetHeight={2.05}
+        position={[-0.92, 0, -0.18]}
+        rotation={[0, 0.35, 0]}
+      />
 
-      <group position={[0, 0.05, -0.1]}>
-        <mesh position={[0, 1.24, 0]}>
-          <torusGeometry args={[0.78, 0.075, 14, 36, Math.PI]} />
-          <meshPhysicalMaterial map={tex.brushedBrass} metalness={0.85} roughness={0.22} />
-        </mesh>
-        <mesh position={[0, 1.24, 0]}>
-          <torusGeometry args={[0.68, 0.03, 10, 36, Math.PI]} />
-          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.7} />
-        </mesh>
-        <mesh position={[0, 2.02, 0]} rotation={[0, 0, Math.PI / 4]}>
-          <boxGeometry args={[0.16, 0.16, 0.16]} />
-          <meshStandardMaterial color="#FDE047" emissive="#F59E0B" emissiveIntensity={1.8} />
+      {/* Right Real CC0 Sculpted Fortress Tower (Concrete Implementation B + optional Sealed Halo) */}
+      <group position={[0.92, 0, -0.18]}>
+        <GlbAsset model="citadel-tower" targetHeight={2.05} rotation={[0, -0.35, 0]} />
+        <mesh ref={shieldRef} position={[0, 1.05, 0]} scale={0.001} visible={false}>
+          <cylinderGeometry args={[0.52, 0.56, 2.1, 6, 1, true]} />
+          <meshStandardMaterial
+            color="#10B981"
+            emissive="#10B981"
+            emissiveIntensity={1.85}
+            wireframe
+            toneMapped={false}
+          />
         </mesh>
       </group>
 
-      <mesh ref={pulseRef} position={[0, 1.3, -0.05]}>
-        <sphereGeometry args={[0.14, 18, 18]} />
-        <meshStandardMaterial color="#FDE047" emissive="#F59E0B" emissiveIntensity={2.1} />
+      {/* Center Real CC0 Castle Gate (Interface Contract Entrance) */}
+      <GlbAsset
+        model="citadel-gate"
+        targetHeight={1.15}
+        position={[0, 0, -0.22]}
+        rotation={[0, Math.PI / 2, 0]}
+      />
+
+      {/* Luminous Golden & Violet Interface Contract Halo Arch linking Twin Keeps */}
+      <group position={[0, 1.28, -0.18]}>
+        <mesh>
+          <torusGeometry args={[0.92, 0.032, 12, 48, Math.PI]} />
+          <meshStandardMaterial
+            color={accent}
+            emissive={accent}
+            emissiveIntensity={1.75}
+            toneMapped={false}
+          />
+        </mesh>
+        <mesh position={[0, 0.94, 0]} rotation={[0, 0, Math.PI / 4]}>
+          <octahedronGeometry args={[0.13, 0]} />
+          <meshStandardMaterial
+            color="#FEF08A"
+            emissive="#F59E0B"
+            emissiveIntensity={2.1}
+            toneMapped={false}
+          />
+        </mesh>
+      </group>
+
+      {/* Polymorphic Dispatch Orb gliding across Interface Arch */}
+      <mesh ref={pulseRef} position={[0, 1.55, -0.1]}>
+        <sphereGeometry args={[0.11, 18, 18]} />
+        <meshStandardMaterial
+          color="#FEF08A"
+          emissive="#F59E0B"
+          emissiveIntensity={2.2}
+          toneMapped={false}
+        />
       </mesh>
 
-      {/* Pattern Matching Prism on Engraved Brass Pedestal */}
-      <group position={[0, 0.12, 0.62]}>
+      {/* Foreground Pattern-Matching Amber Crystal Prism on Stepped Brass Pedestal */}
+      <group position={[0, 0, 0.78]}>
         <mesh position={[0, 0.14, 0]} castShadow>
-          <cylinderGeometry args={[0.22, 0.28, 0.28, 8]} />
-          <meshStandardMaterial map={tex.brushedBrass} metalness={0.88} roughness={0.22} />
+          <cylinderGeometry args={[0.24, 0.3, 0.28, 8]} />
+          <meshStandardMaterial color="#EAB308" metalness={0.86} roughness={0.22} />
         </mesh>
-        <group ref={prismRef} position={[0, 0.62, 0]} scale={0.92}>
+        <group ref={prismRef} position={[0, 0.72, 0]}>
           <mesh>
             <octahedronGeometry args={[0.24, 0]} />
             <meshPhysicalMaterial
-              color="#F59E0B"
+              color="#FBBF24"
               emissive="#F59E0B"
-              emissiveIntensity={isPrism ? 1.5 : 0.7}
-              metalness={0.2}
+              emissiveIntensity={isPrism ? 2.0 : 1.35}
               roughness={0.08}
               clearcoat={1}
-              transparent
-              opacity={0.9}
+              toneMapped={false}
             />
           </mesh>
         </group>
       </group>
-
-      {/* Citadel Grand Architect */}
-      <HumanoidEngineer
-        position={[0.65, 0.02, 0.85]}
-        rotation={[0, -0.65, 0]}
-        suitColor="#4C1D95"
-        accentColor="#F5C556"
-        visorColor="#FDE047"
-        hairColor="#1E1B4B"
-        skinColor="#D9A07B"
-        scale={0.48}
-        pose="working"
-        holdTablet
-        paused={paused}
-      />
     </group>
   );
 };
 
 /* ============================================================================
- * 3. GENERICS & COLLECTIONS ARENA — CNC <T> Gimbal Fabricator + Pneumatic Hash Silos + Operator
+ * 3. GENERICS & COLLECTIONS ARENA — Celestial <T> Astrolabe Gimbal + Glass Hash Silos
  * ============================================================================ */
 export const GenericsArenaSim: React.FC<SimProps> = ({ cue, accent, actionPulse = 0, paused = false }) => {
   const outerGimbalRef = useRef<THREE.Mesh>(null);
@@ -420,120 +341,117 @@ export const GenericsArenaSim: React.FC<SimProps> = ({ cue, accent, actionPulse 
   useFrame(({ clock }) => {
     if (paused) return;
     const t = clock.getElapsedTime();
-    if (outerGimbalRef.current) outerGimbalRef.current.rotation.y = t * 0.85;
+    if (outerGimbalRef.current) outerGimbalRef.current.rotation.y = t * 0.75;
     if (innerGimbalRef.current) {
-      innerGimbalRef.current.rotation.x = t * 1.15;
-      innerGimbalRef.current.rotation.z = t * 0.5;
+      innerGimbalRef.current.rotation.x = t * 1.05;
+      innerGimbalRef.current.rotation.z = t * 0.45;
     }
     if (coreShapeRef.current) {
-      coreShapeRef.current.rotation.y = -t * 1.4;
-      coreShapeRef.current.rotation.x = t * 0.7;
+      coreShapeRef.current.rotation.y = -t * 1.2;
+      coreShapeRef.current.rotation.x = t * 0.6;
     }
     if (keyOrbRef.current) {
-      const bucketIdx = Math.floor((t * 0.9) % 3) - 1;
-      const drop = (t * 0.9) % 1;
+      const bucketIdx = Math.floor((t * 0.85) % 3) - 1;
+      const drop = (t * 0.85) % 1;
       keyOrbRef.current.position.x = THREE.MathUtils.lerp(
         keyOrbRef.current.position.x,
-        bucketIdx * 0.74,
+        bucketIdx * 0.78,
         0.16
       );
-      keyOrbRef.current.position.y = 1.18 - drop * 0.72;
+      keyOrbRef.current.position.y = 1.24 - drop * 0.78;
     }
   });
 
   return (
-    <group position={[0, 0.06, 0]}>
+    <group position={[0, 0.05, 0]}>
+      {/* Twin Sculpted Alabaster & Brass Observatory Pillars */}
       {[-1.08, 1.08].map((x, i) => (
-        <mesh key={i} position={[x, 0.85, -0.18]} castShadow>
-          <boxGeometry args={[0.15, 1.65, 0.24]} />
-          <meshPhysicalMaterial color="#334155" metalness={0.85} roughness={0.25} />
-        </mesh>
+        <group key={i} position={[x, 0, -0.32]}>
+          <RoundedBox args={[0.2, 1.56, 0.24]} radius={0.04} smoothness={4} position={[0, 0.78, 0]} castShadow>
+            <meshPhysicalMaterial color="#312A56" metalness={0.3} roughness={0.32} clearcoat={0.4} />
+          </RoundedBox>
+          <mesh position={[0, 1.6, 0]}>
+            <octahedronGeometry args={[0.1, 0]} />
+            <meshStandardMaterial color="#FDE68A" emissive="#F59E0B" emissiveIntensity={1.6} toneMapped={false} />
+          </mesh>
+        </group>
       ))}
-      <mesh position={[0, 1.68, -0.18]} castShadow>
-        <boxGeometry args={[2.32, 0.14, 0.26]} />
-        <meshPhysicalMaterial map={tex.hazardStripes} color="#CBD5E1" metalness={0.75} roughness={0.3} />
-      </mesh>
 
-      <group position={[0, 1.56, 0.05]}>
+      {/* Crown Arch connecting Pillars */}
+      <RoundedBox args={[2.32, 0.12, 0.22]} radius={0.04} smoothness={4} position={[0, 1.58, -0.32]} castShadow>
+        <meshStandardMaterial map={tex.brushedBrass} color="#FDE68A" metalness={0.88} roughness={0.22} />
+      </RoundedBox>
+
+      {/* Reified <T> Celestial Astrolabe Gimbal */}
+      <group position={[0, 1.64, 0.05]}>
         <mesh ref={outerGimbalRef}>
-          <torusGeometry args={[0.48, 0.032, 12, 32]} />
-          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.25} />
+          <torusGeometry args={[0.52, 0.032, 14, 48]} />
+          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.55} toneMapped={false} />
         </mesh>
         <mesh ref={innerGimbalRef}>
-          <torusGeometry args={[0.36, 0.025, 10, 28]} />
-          <meshStandardMaterial color="#22D3EE" emissive="#22D3EE" emissiveIntensity={1.35} />
+          <torusGeometry args={[0.38, 0.025, 12, 36]} />
+          <meshStandardMaterial color="#38BDF8" emissive="#22D3EE" emissiveIntensity={1.7} toneMapped={false} />
         </mesh>
         <mesh ref={coreShapeRef}>
-          <icosahedronGeometry args={[0.2, 0]} />
+          <icosahedronGeometry args={[0.22, 0]} />
           <meshPhysicalMaterial
-            color="#38BDF8"
-            emissive="#22D3EE"
-            emissiveIntensity={1.0}
-            metalness={0.5}
-            roughness={0.12}
+            color="#7DD3FC"
+            emissive="#38BDF8"
+            emissiveIntensity={1.5}
+            roughness={0.1}
             clearcoat={1}
+            toneMapped={false}
           />
         </mesh>
       </group>
 
-      {[-0.74, 0, 0.74].map((x, idx) => {
+      {/* 3 Frosted-Glass Dictionary Hash Bucket Silos */}
+      {[-0.78, 0, 0.78].map((x, idx) => {
         const highlight = isBucket && idx === 1;
         return (
-          <group key={idx} position={[x, 0, 0.05]}>
-            <mesh position={[0, 0.12, 0]} castShadow>
-              <cylinderGeometry args={[0.28, 0.32, 0.24, 16]} />
-              <meshStandardMaterial map={tex.serverRack} color="#CBD5E1" metalness={0.78} roughness={0.28} />
+          <group key={idx} position={[x, 0, 0.22]}>
+            <mesh position={[0, 0.13, 0]} castShadow receiveShadow>
+              <cylinderGeometry args={[0.28, 0.34, 0.26, 12]} />
+              <meshPhysicalMaterial color="#312A56" metalness={0.32} roughness={0.3} clearcoat={0.4} />
             </mesh>
-            <mesh position={[0, 0.48, 0]}>
-              <cylinderGeometry args={[0.24, 0.24, 0.56, 20, 1, true]} />
+            <mesh position={[0, 0.52, 0]}>
+              <cylinderGeometry args={[0.24, 0.24, 0.58, 24, 1, true]} />
               <meshPhysicalMaterial
-                color={highlight ? '#6EE7B7' : '#A5B4FC'}
+                color={highlight ? '#6EE7B7' : '#C7D2FE'}
                 transparent
-                opacity={0.3}
-                roughness={0.06}
+                opacity={0.28}
+                roughness={0.05}
                 clearcoat={1}
                 side={THREE.DoubleSide}
               />
             </mesh>
-            <mesh position={[0, 0.34, 0]}>
-              <cylinderGeometry args={[0.17, 0.17, 0.22, 14]} />
+            <mesh position={[0, 0.38, 0]}>
+              <cylinderGeometry args={[0.17, 0.17, 0.24, 16]} />
               <meshStandardMaterial
                 color={highlight ? '#10B981' : accent}
                 emissive={highlight ? '#10B981' : accent}
-                emissiveIntensity={highlight ? 1.6 : 0.65}
+                emissiveIntensity={highlight ? 1.9 : 1.2}
+                toneMapped={false}
               />
             </mesh>
-            <mesh position={[0, 0.82, 0]}>
-              <cylinderGeometry args={[0.31, 0.22, 0.14, 18, 1, true]} />
-              <meshStandardMaterial
-                map={tex.brushedBrass}
-                metalness={0.9}
-                roughness={0.2}
-                side={THREE.DoubleSide}
-              />
+            <mesh position={[0, 0.83, 0]} rotation={[Math.PI / 2, 0, 0]}>
+              <torusGeometry args={[0.25, 0.032, 10, 28]} />
+              <meshStandardMaterial map={tex.brushedBrass} color="#FDE68A" metalness={0.9} roughness={0.2} />
             </mesh>
           </group>
         );
       })}
 
-      <mesh ref={keyOrbRef} position={[0, 0.95, 0.05]}>
-        <sphereGeometry args={[0.12, 16, 16]} />
-        <meshStandardMaterial color="#38BDF8" emissive="#22D3EE" emissiveIntensity={1.9} />
+      {/* O(1) Key Routing Orb */}
+      <mesh ref={keyOrbRef} position={[0, 1.0, 0.22]}>
+        <sphereGeometry args={[0.11, 18, 18]} />
+        <meshStandardMaterial
+          color="#38BDF8"
+          emissive="#22D3EE"
+          emissiveIntensity={2.1}
+          toneMapped={false}
+        />
       </mesh>
-
-      <HumanoidEngineer
-        position={[0.92, 0.02, 0.88]}
-        rotation={[0, -0.7, 0]}
-        suitColor="#312E81"
-        accentColor="#F5C556"
-        visorColor="#22D3EE"
-        hairColor="#92400E"
-        skinColor="#F5CBA7"
-        scale={0.48}
-        pose="working"
-        holdTablet
-        paused={paused}
-      />
     </group>
   );
 };

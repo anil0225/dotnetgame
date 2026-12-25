@@ -81,11 +81,12 @@ export const OverworldBridges: React.FC<OverworldBridgesProps> = ({
                 pulseRefs.current[idx] = el;
               }}
             >
-              <sphereGeometry args={[0.11, 10, 10]} />
+              <sphereGeometry args={[0.1, 12, 12]} />
               <meshStandardMaterial
                 color={b.color}
                 emissive={b.color}
-                emissiveIntensity={1.6}
+                emissiveIntensity={2.0}
+                toneMapped={false}
               />
             </mesh>
           )}

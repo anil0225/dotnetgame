@@ -8,6 +8,7 @@ import {
   Sparkles,
   Stars,
 } from '@react-three/drei';
+import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { DISTRICTS, DISTRICT_MAP } from '../data/districts';
@@ -40,9 +41,9 @@ const PRESET_VIEWS: Record<
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
   all: { pos: [0, 16.5, 25.5], target: [0, 1.3, 0.2] },
-  1: { pos: [-3.5, 9.2, 18.8], target: [-3.4, 0.5, 8.1] },
-  2: { pos: [0.6, 10.6, 13.8], target: [0.8, 1.8, 0.8] },
-  3: { pos: [0.4, 13.4, 5.2], target: [0.4, 3.8, -8.6] },
+  1: { pos: [-1.8, 11.4, 22.8], target: [-1.8, 0.6, 8.1] },
+  2: { pos: [0.6, 13.4, 19.6], target: [0.6, 1.8, 0.8] },
+  3: { pos: [0.4, 16.2, 12.8], target: [0.4, 3.6, -8.6] },
 };
 
 interface CameraRigProps {
@@ -80,11 +81,10 @@ const CameraRig: React.FC<CameraRigProps> = ({
 
     const [x, y, z] = district.position;
     const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
-    // Dynamically center the island inside the visible left pane when split (50/50 or 45/55), or dead-center when full-screen / Peek 3D
     const xOffset = isDesktop && viewportSplitRatio > 0 ? viewportSplitRatio * 3.9 : 0;
 
-    goalTarget.current.set(x + xOffset, y + 0.88, z);
-    goalPos.current.set(x + xOffset + 2.0, y + 3.15, z + 6.1);
+    goalTarget.current.set(x + xOffset, y + 0.9, z);
+    goalPos.current.set(x + xOffset + 2.1, y + 3.1, z + 6.0);
     isTransitioning.current = true;
   }, [selectedDistrictId, overworldPreset, viewportSplitRatio, cameraResetKey]);
 
@@ -108,7 +108,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
       enableDamping
       dampingFactor={0.07}
       autoRotate={autoOrbit}
-      autoRotateSpeed={0.55}
+      autoRotateSpeed={0.5}
       minDistance={3.2}
       maxDistance={42}
       maxPolarAngle={Math.PI / 2 - 0.06}
@@ -151,11 +151,11 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
     );
   }, [state, effectiveNow]);
 
-  // Realistic 3D Cyber-Architect Explorer lands cleanly on the front-left of the active island deck
+  // Sculpted Explorer Architect lands cleanly on the front-left of the active island deck
   const explorerTarget = useMemo<[number, number, number]>(() => {
     const focusId = crisisDistrictId || selectedDistrictId || 'type-foundry';
     const [x, y, z] = DISTRICT_MAP[focusId].position;
-    return [x - 1.38, y + 0.08, z + 1.02];
+    return [x - 1.38, y + 0.06, z + 1.12];
   }, [selectedDistrictId, crisisDistrictId]);
 
   return (
@@ -163,86 +163,88 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
       <Canvas
         shadows={!lowFx}
         dpr={lowFx ? [1, 1] : [1, 1.75]}
-        camera={{ position: [0, 16.5, 25.5], fov: 45, near: 0.2, far: 160 }}
+        camera={{ position: [0, 16.5, 25.5], fov: 44, near: 0.2, far: 160 }}
         gl={{
           antialias: !lowFx,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.12,
+          toneMappingExposure: 1.08,
         }}
       >
-        <color attach="background" args={['#0B091D']} />
-        <fog attach="fog" args={['#0B091D', 30, 78]} />
+        {/* Luminous Twilight Observatory Sky & Atmospheric Horizon Fog */}
+        <color attach="background" args={['#110E2A']} />
+        <fog attach="fog" args={['#110E2A', 34, 84]} />
 
-        {/* Warm Royal Observatory Studio Environment Reflections (100% offline/GitHub Pages!) */}
+        {/* Studio IBL Reflections — Warm Sunlit Gold + Soft Violet + Crisp Sky Fill (100% Static!) */}
         {!lowFx && (
-          <Environment resolution={128}>
+          <Environment resolution={256}>
             <Lightformer
               form="ring"
-              intensity={2.4}
-              color="#FDE68A"
-              scale={14}
-              position={[0, 12, 4]}
+              intensity={2.8}
+              color="#FFF4D6"
+              scale={16}
+              position={[0, 14, 6]}
               rotation={[Math.PI / 2, 0, 0]}
             />
             <Lightformer
               form="rect"
-              intensity={2.4}
-              color="#C084FC"
-              scale={[14, 5, 1]}
-              position={[-14, 6, -6]}
-              rotation={[0, Math.PI / 3, 0]}
-            />
-            <Lightformer
-              form="rect"
-              intensity={2.2}
-              color="#FFF7ED"
-              scale={[12, 5, 1]}
-              position={[12, 10, 12]}
+              intensity={2.5}
+              color="#FFFBF0"
+              scale={[14, 6, 1]}
+              position={[14, 12, 14]}
               rotation={[0, -Math.PI / 4, 0]}
             />
             <Lightformer
+              form="rect"
+              intensity={2.0}
+              color="#C4B5FD"
+              scale={[14, 6, 1]}
+              position={[-14, 8, -8]}
+              rotation={[0, Math.PI / 3, 0]}
+            />
+            <Lightformer
               form="circle"
-              intensity={1.6}
+              intensity={1.5}
               color="#38BDF8"
-              scale={8}
-              position={[0, -6, 6]}
+              scale={10}
+              position={[0, -8, 6]}
               rotation={[-Math.PI / 2, 0, 0]}
             />
           </Environment>
         )}
 
-        {/* Warm Golden Twilight Key + Royal Violet/Cyan Rim Lighting */}
-        <ambientLight intensity={0.55} color="#EDE9FE" />
+        {/* Balanced Twilight Observatory 3-Point + Hemisphere Lighting */}
+        <hemisphereLight args={['#FFF7ED', '#312E81', 0.9]} />
         <directionalLight
-          position={[14, 24, 16]}
-          intensity={1.7}
-          color="#FFF3D6"
+          position={[14, 24, 18]}
+          intensity={2.05}
+          color="#FFF5DE"
           castShadow={!lowFx}
           shadow-mapSize-width={1024}
           shadow-mapSize-height={1024}
+          shadow-bias={-0.0004}
         />
-        <pointLight position={[-16, 11, -8]} intensity={1.45} color="#A855F7" distance={50} />
-        <pointLight position={[16, 9, 10]} intensity={1.25} color="#FDE08D" distance={50} />
+        <directionalLight position={[-16, 10, -12]} intensity={0.75} color="#A78BFA" />
+        <pointLight position={[14, 10, 12]} intensity={1.1} color="#FDE68A" distance={55} />
 
         {!lowFx && (
           <>
             <Stars
-              radius={62}
-              depth={35}
-              count={2000}
-              factor={3.4}
+              radius={64}
+              depth={36}
+              count={1800}
+              factor={3.2}
               saturation={0.35}
               fade
-              speed={calmMode ? 0 : 0.35}
+              speed={calmMode ? 0 : 0.3}
             />
             {!calmMode && (
               <Sparkles
-                count={viewportSplitRatio > 0 ? 60 : 120}
+                count={viewportSplitRatio > 0 ? 50 : 100}
                 scale={[34, 13, 28]}
-                size={2.4}
-                speed={0.28}
-                opacity={viewportSplitRatio > 0 ? 0.3 : 0.55}
+                size={2.2}
+                speed={0.25}
+                opacity={viewportSplitRatio > 0 ? 0.25 : 0.48}
                 color="#FDE68A"
               />
             )}
@@ -251,15 +253,15 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
 
         {/* Subtle Celestial Golden-Violet Astrolabe Floor Grid */}
         <Grid
-          position={[0, -2.35, 0]}
-          args={[74, 74]}
+          position={[0, -2.4, 0]}
+          args={[76, 76]}
           cellSize={2.5}
-          cellThickness={0.45}
-          cellColor="#2E2356"
+          cellThickness={0.4}
+          cellColor="#312761"
           sectionSize={10}
-          sectionThickness={0.9}
-          sectionColor="#926C2C"
-          fadeDistance={56}
+          sectionThickness={0.85}
+          sectionColor="#A67C32"
+          fadeDistance={58}
           fadeStrength={1.8}
           infiniteGrid
         />
@@ -267,14 +269,14 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
         {/* Energy Bridges Between Prerequisite Districts */}
         <OverworldBridges state={state} paused={calmMode} />
 
-        {/* Flying Articulated 3D Cyber-Architect Explorer Avatar */}
+        {/* Real CC0 Sculpted & Rigged Explorer Architect */}
         <ExplorerAvatar
           targetPosition={explorerTarget}
           celebrateKey={celebrateKey}
           paused={calmMode}
         />
 
-        {/* 12 Floating Detailed .NET Runtime Districts */}
+        {/* 12 Floating Hybrid Monument & GLB .NET Runtime Districts */}
         {DISTRICTS.map((district) => {
           const focusId = crisisDistrictId || selectedDistrictId;
           const isSelected = focusId === district.id;
@@ -297,6 +299,18 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
             />
           );
         })}
+
+        {/* Selective HDR Bloom — Only Emissive Crystals, Halos & Energy Beams Glow Softly */}
+        {!lowFx && (
+          <EffectComposer multisampling={0}>
+            <Bloom
+              mipmapBlur
+              luminanceThreshold={1.08}
+              intensity={0.55}
+              radius={0.62}
+            />
+          </EffectComposer>
+        )}
 
         <CameraRig
           selectedDistrictId={crisisDistrictId || selectedDistrictId}
