@@ -2,11 +2,13 @@ import { DistrictDefinition, DistrictId, PlacementQuestion, RecallCard } from '.
 import { TIER_1_DISTRICTS } from './tier1';
 import { TIER_2_DISTRICTS } from './tier2';
 import { TIER_3_DISTRICTS } from './tier3';
+import { TIER_4_DISTRICTS } from './tier4';
 
 export const DISTRICTS: DistrictDefinition[] = [
   ...TIER_1_DISTRICTS,
   ...TIER_2_DISTRICTS,
   ...TIER_3_DISTRICTS,
+  ...TIER_4_DISTRICTS,
 ];
 
 export const DISTRICT_MAP: Record<DistrictId, DistrictDefinition> = DISTRICTS.reduce(
@@ -44,6 +46,11 @@ export const TIER_META = {
     name: 'Tier 3: Internals & Production',
     tagline: 'CLR/GC, Concurrency, ASP.NET, EF Core & Zero-Alloc',
     color: '#F43F5E',
+  },
+  4: {
+    name: 'Tier 4: Distributed Cloud & Mesh',
+    tagline: 'Resilience, gRPC/SignalR, Microservices/Outbox & Aspire/OTel',
+    color: '#EC4899',
   },
 } as const;
 
@@ -120,5 +127,31 @@ export const PLACEMENT_QUESTIONS: PlacementQuestion[] = [
     ],
     correctIndex: 1,
     explanation: 'Read-only queries don’t need Change Tracker snapshots, so `AsNoTracking()` cuts overhead.',
+  },
+  {
+    id: 'pq-7',
+    tier: 4,
+    prompt: 'How does the Transactional Outbox pattern eliminate the DB + Kafka/RabbitMQ dual-write bug?',
+    options: [
+      'It publishes to Kafka first inside a `finally` block',
+      'It saves the business entity AND an `OutboxMessage` row inside ONE atomic database transaction, then relays events asynchronously',
+      'It disables SQL transactions on write endpoints',
+      'It stores Kafka topics inside browser `localStorage`',
+    ],
+    correctIndex: 1,
+    explanation: 'Writing state and the outbox event in one ACID DB transaction prevents ghost records if the pod crashes before publishing.',
+  },
+  {
+    id: 'pq-8',
+    tier: 4,
+    prompt: 'Why should a Kubernetes Liveness probe (`/alive`) NOT check external Postgres or Redis connectivity?',
+    options: [
+      'Kubernetes ignores `/alive` failures',
+      'A brief DB blip would cause Kubernetes to kill and restart all healthy API pods simultaneously (CrashLoop storm) — check external dependencies in Readiness (`/health`) instead',
+      'Postgres does not support health checks',
+      '`.NET Aspire` only supports Liveness on Windows',
+    ],
+    correctIndex: 1,
+    explanation: 'Liveness checks only that the app process is responsive; Readiness gates traffic when external dependencies are unavailable.',
   },
 ];

@@ -17,6 +17,7 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
+import { ALL_ARCHITECT_TOOLS } from '../data/learnAndTools';
 import { sfx } from '../engine/sfx';
 import { useGame } from '../store/useGameStore';
 
@@ -149,10 +150,10 @@ export const TopBar: React.FC<TopBarProps> = ({
               onOpenToolkit();
             }}
             className="px-2 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-[11px] font-bold text-amber-200 flex items-center gap-1"
-            title="Architect’s Toolkit — Learn & Forge 12 .NET Tools"
+            title={`Architect’s Toolkit — Learn & Forge ${ALL_ARCHITECT_TOOLS.length} .NET Tools`}
           >
             <Wrench className="w-3.5 h-3.5 text-amber-400" />
-            <span>Tools {(state.earnedToolIds || []).length}/12</span>
+            <span>Tools {(state.earnedToolIds || []).length}/{ALL_ARCHITECT_TOOLS.length}</span>
           </button>
 
           <button
@@ -205,7 +206,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               onOpenRadar();
             }}
             className="px-2 py-1.5 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-[11px] font-semibold text-slate-200 flex items-center gap-1"
-            title="8-Pillar .NET Mastery Radar"
+            title="10-Pillar .NET Mastery Radar"
           >
             <Radar className="w-3.5 h-3.5 text-purple-400" />
             <span>Radar</span>
@@ -218,7 +219,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               onOpenCodex();
             }}
             className="px-2 py-1.5 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-[11px] font-semibold text-slate-200 flex items-center gap-1"
-            title="Visual Codex & 18 Trap vs. Safe Idioms"
+            title="Visual Codex & 24 Trap vs. Safe Idioms"
           >
             <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
             <span>Codex</span>
@@ -260,7 +261,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-200'
               : 'bg-slate-800/75 border-transparent hover:bg-slate-700/80 text-slate-300'
           }`}
-          title="Toggle Free-Roam Mode (unlock all 12 districts)"
+          title="Toggle Free-Roam Mode (unlock all 16 districts)"
         >
           <Compass className="w-3.5 h-3.5" />
           <span className="hidden 2xl:inline">

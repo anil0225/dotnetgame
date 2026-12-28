@@ -18,7 +18,7 @@ import { DistrictIsland } from './DistrictIsland';
 import { ExplorerAvatar } from './RealisticAvatar';
 import { OverworldBridges } from './OverworldBridges';
 
-export type OverworldCameraPreset = 'all' | 1 | 2 | 3;
+export type OverworldCameraPreset = 'all' | 1 | 2 | 3 | 4;
 
 interface WorldCanvasProps {
   state: PlayerState;
@@ -40,10 +40,11 @@ const PRESET_VIEWS: Record<
   OverworldCameraPreset,
   { pos: [number, number, number]; target: [number, number, number] }
 > = {
-  all: { pos: [0, 16.5, 25.5], target: [0, 1.3, 0.2] },
+  all: { pos: [0, 21.5, 29.8], target: [0, 2.3, -4.4] },
   1: { pos: [-1.8, 11.4, 22.8], target: [-1.8, 0.6, 8.1] },
   2: { pos: [0.6, 13.4, 19.6], target: [0.6, 1.8, 0.8] },
   3: { pos: [0.4, 16.2, 12.8], target: [0.4, 3.6, -8.6] },
+  4: { pos: [0, 17.5, 2.8], target: [0, 6.2, -17.4] },
 };
 
 interface CameraRigProps {
@@ -110,7 +111,7 @@ const CameraRig: React.FC<CameraRigProps> = ({
       autoRotate={autoOrbit}
       autoRotateSpeed={0.5}
       minDistance={3.2}
-      maxDistance={42}
+      maxDistance={54}
       maxPolarAngle={Math.PI / 2 - 0.06}
       onStart={() => {
         isTransitioning.current = false;
@@ -163,7 +164,7 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
       <Canvas
         shadows={!lowFx}
         dpr={lowFx ? [1, 1] : [1, 1.75]}
-        camera={{ position: [0, 16.5, 25.5], fov: 44, near: 0.2, far: 160 }}
+        camera={{ position: [0, 21.5, 29.8], fov: 44, near: 0.2, far: 180 }}
         gl={{
           antialias: !lowFx,
           powerPreference: 'high-performance',
@@ -173,7 +174,7 @@ export const WorldCanvas: React.FC<WorldCanvasProps> = ({
       >
         {/* Luminous Twilight Observatory Sky & Atmospheric Horizon Fog */}
         <color attach="background" args={['#110E2A']} />
-        <fog attach="fog" args={['#110E2A', 34, 84]} />
+        <fog attach="fog" args={['#110E2A', 42, 100]} />
 
         {/* Studio IBL Reflections — Warm Sunlit Gold + Soft Violet + Crisp Sky Fill (100% Static!) */}
         {!lowFx && (

@@ -1,4 +1,4 @@
-export type Tier = 1 | 2 | 3;
+export type Tier = 1 | 2 | 3 | 4;
 
 export type DistrictId =
   | 'type-foundry'
@@ -12,7 +12,11 @@ export type DistrictId =
   | 'concurrency-foundry'
   | 'aspnet-gateway'
   | 'efcore-vault'
-  | 'zero-alloc-express';
+  | 'zero-alloc-express'
+  | 'resilience-bastion'
+  | 'grpc-streaming-hub'
+  | 'microservices-mesh'
+  | 'observability-aspire';
 
 export interface SimulationStep {
   id: string;

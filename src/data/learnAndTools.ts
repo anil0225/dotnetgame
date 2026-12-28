@@ -627,6 +627,196 @@ partial class AppJsonContext : JsonSerializerContext { }`,
       color: '#84CC16',
     },
   },
+
+  'resilience-bastion': {
+    districtId: 'resilience-bastion',
+    estimatedMinutes: 2,
+    introHook:
+      'In distributed microservices, networks *will* glitch and downstream APIs *will* slow down. Modern `.NET` resilience pipelines (Polly v8) keep a 2-second hiccup from snowballing into a full site outage.',
+    cards: [
+      {
+        heading: '1. `AddStandardResilienceHandler()` & Jitter',
+        body: 'In .NET 8/9, one line wires Total Timeout → Retry → Circuit Breaker → Attempt Timeout. Always keep **Jitter** (`UseJitter = true`) enabled so thousands of retrying clients don’t slam a recovering server in synchronized thundering-herd waves!',
+        code: `builder.Services.AddHttpClient("pay")
+  .AddStandardResilienceHandler(); // Includes Jitter + Breaker!`,
+        takeaway: 'Exponential backoff + randomized Jitter defeats synchronized retry storms.',
+      },
+      {
+        heading: '2. Circuit Breakers (`Closed → Open → Half-Open`)',
+        body: 'If a downstream service fails >50% of calls, retrying only makes it worse! A **Circuit Breaker** trips **OPEN**, failing fast locally until a break timer expires, then lets 1 **Half-Open** probe test recovery.',
+        code: `opt.CircuitBreaker.FailureRatio = 0.5;
+opt.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(15);`,
+        takeaway: 'Circuit Breakers stop your service from DDoSing an already-struggling dependency.',
+      },
+      {
+        heading: '3. Idempotency Keys & Rate Limiting',
+        body: 'Never retry a `POST /charges` payment blindly — attach a stable, order-scoped `Idempotency-Key` header so retries never double-charge! On your inbound edge, use ASP.NET Core `AddRateLimiter` (Token Bucket) to return `429` under abuse.',
+        code: `req.Headers.Add("Idempotency-Key", order.Id.ToString());`,
+        takeaway: 'Only retry idempotent ops (or stamp an Idempotency Key); guard inbound APIs with Rate Limiting.',
+      },
+    ],
+    forgeCheck: {
+      question: 'Why must you enable randomized Jitter (`UseJitter = true`) on exponential retries in microservices?',
+      options: [
+        'It makes HTTP/1.1 upgrade to HTTP/3',
+        'It spreads retry attempts randomly so thousands of pods don’t slam a recovering server at the exact same second (thundering herd)',
+        'It skips timeouts completely',
+      ],
+      correctIndex: 1,
+      explanation: 'Spot on! Jitter breaks up thundering herds — you forged the Circuit Shield!',
+    },
+    tool: {
+      districtId: 'resilience-bastion',
+      name: 'Circuit Shield',
+      rarity: 'Epic',
+      powerKind: 'boss-shield',
+      perkTitle: 'Cascade Surge Absorber',
+      perkDescription: 'Reinforces Boss Gate defense and reveals distributed fault-tolerance clues!',
+      color: '#EC4899',
+    },
+  },
+
+  'grpc-streaming-hub': {
+    districtId: 'grpc-streaming-hub',
+    estimatedMinutes: 2,
+    introHook:
+      'REST/JSON is great for public browsers, but internal .NET microservices crave speed and strict contracts. Enter **gRPC** (HTTP/2 + binary Protobuf) paired with **SignalR** for live browser push.',
+    cards: [
+      {
+        heading: '1. Binary Protobuf & Build-Time C# Contracts',
+        body: 'Write one `.proto` contract and .NET generates fast strongly-typed C# clients and servers at compile time. Protobuf encodes field numbers in compact binary (3x–7x smaller than JSON) — never reuse a retired field number!',
+        code: `message StockTick { string sku = 1; int32 qty = 2; } // Never renumber 1 or 2!`,
+        takeaway: 'gRPC delivers strict cross-language contracts and tiny binary payloads over multiplexed HTTP/2.',
+      },
+      {
+        heading: '2. 4 Streaming Modes & Wire-Propagated Deadlines',
+        body: 'gRPC supports Unary, Server Streaming, Client Streaming, and Bi-Directional Streaming (`await foreach` via `ReadAllAsync(ct)`). Always pass a `deadline` — gRPC propagates the remaining time budget across every downstream service!',
+        code: `using var call = _client.StreamStock(req, deadline: DateTime.UtcNow.AddSeconds(2));`,
+        takeaway: 'Pool channels via `AddGrpcClient<T>()` and always propagate gRPC `deadline`s.',
+      },
+      {
+        heading: '3. SignalR for Real-Time Browser Push',
+        body: 'Browsers love **ASP.NET Core SignalR** (WebSockets + automatic fallback + Groups). When scaling past 1 Kubernetes pod, always attach a **Redis Backplane** or Azure SignalR Service so broadcasts reach every pod!',
+        code: `builder.Services.AddSignalR().AddStackExchangeRedis(redisConn);`,
+        takeaway: 'Use gRPC internally and SignalR (+ Redis Backplane) for scaled browser push.',
+      },
+    ],
+    forgeCheck: {
+      question: 'Why does a SignalR hub deployed across 4 Kubernetes pods need a Redis Backplane (or Azure SignalR Service)?',
+      options: [
+        'SignalR cannot open WebSockets without Redis installed',
+        'Without a backplane, a message broadcast on Pod 1 only reaches users connected to Pod 1 — not Pods 2, 3, and 4',
+        'Redis translates JSON into Protobuf automatically',
+      ],
+      correctIndex: 1,
+      explanation: 'Nailed it! A backplane fans out live events across all pods — you forged the Protobuf Prism!',
+    },
+    tool: {
+      districtId: 'grpc-streaming-hub',
+      name: 'Protobuf Prism',
+      rarity: 'Rare',
+      powerKind: 'fifty-fifty',
+      perkTitle: 'Wire Contract Eliminator',
+      perkDescription: 'Sharpens 50/50 option elimination across Predict Missions and Cloud Boss Gates.',
+      color: '#06B6D4',
+    },
+  },
+
+  'microservices-mesh': {
+    districtId: 'microservices-mesh',
+    estimatedMinutes: 2,
+    introHook:
+      'Split one monolith into 5 services and two nasty bugs immediately appear: **dual-write data loss** between SQL & Kafka, and **cache stampedes** when hot Redis keys expire.',
+    cards: [
+      {
+        heading: '1. The Transactional Outbox Pattern',
+        body: 'Calling `db.SaveChangesAsync()` and then `kafka.PublishAsync()` is NOT atomic — a crash in between creates a ghost order! Instead, insert the `Order` AND an `OutboxMessage` row inside **one SQL transaction**, and let a worker relay it reliably.',
+        code: `db.Orders.Add(order);
+db.OutboxMessages.Add(OutboxMessage.From(evt));
+await db.SaveChangesAsync(ct); // 100% atomic!`,
+        takeaway: 'Never dual-write SQL + Broker directly; commit state + Outbox row in one DB transaction.',
+      },
+      {
+        heading: '2. Idempotent Inbox & Compensating Sagas',
+        body: 'Outbox relays guarantee **at-least-once** delivery, so consumers MUST deduplicate using an Inbox `MessageId` table! For multi-service workflows, use **Sagas** (explicit compensating events like `RefundPayment`) instead of fragile distributed locks.',
+        code: `if (await db.ProcessedMessages.AnyAsync(m => m.Id == msg.Id)) return;`,
+        takeaway: 'Outbox (at-least-once) + Idempotent Inbox = safe, reliable event-driven microservices.',
+      },
+      {
+        heading: '3. `.NET 9 HybridCache` & Stampede Protection',
+        body: 'When a popular Redis key expires under 500 concurrent requests, classic `IDistributedCache` sends all 500 straight to SQL! `.NET 9 HybridCache` pairs L1 RAM + L2 Redis and coalesces concurrent misses into **1 single DB query**.',
+        code: `var item = await _hybridCache.GetOrCreateAsync(key, async ct => await LoadAsync(ct));`,
+        takeaway: 'Upgrade to `.NET 9 HybridCache` for L1+L2 speed, tag invalidation, and automatic stampede defense.',
+      },
+    ],
+    forgeCheck: {
+      question: 'How does the Transactional Outbox prevent lost events when a pod crashes right after committing to Postgres?',
+      options: [
+        'It commits both the business row and the `OutboxMessage` row in the SAME ACID database transaction, so a relay worker publishes it even after a restart',
+        'It disables Postgres WAL logging',
+        'It retries inside a `finally` block after the process dies',
+      ],
+      correctIndex: 0,
+      explanation: 'Brilliant! Atomic SQL state + Outbox guarantees zero silent event loss — you forged the Outbox Relay!',
+    },
+    tool: {
+      districtId: 'microservices-mesh',
+      name: 'Outbox Relay',
+      rarity: 'Epic',
+      powerKind: 'bug-scanner',
+      perkTitle: 'Distributed Fault Scanner',
+      perkDescription: 'Pinpoints dual-write, concurrency, and bug lines instantly inside Bug-Fix Missions!',
+      color: '#D946EF',
+    },
+  },
+
+  'observability-aspire': {
+    districtId: 'observability-aspire',
+    estimatedMinutes: 2,
+    introHook:
+      'You can’t fix what you can’t see across 10 microservices. Modern .NET gives you OpenTelemetry natively, `.NET Aspire` for cloud-native orchestration, and `Testcontainers` for bulletproof integration tests.',
+    cards: [
+      {
+        heading: '1. OpenTelemetry & Zero-Alloc `[LoggerMessage]`',
+        body: '`ActivitySource.StartActivity(...)` creates distributed spans tied together across HTTP, gRPC, and SQL by W3C `traceparent`. And `[LoggerMessage]` generates compile-time structured logs with **0 bytes allocated** when disabled (never log via `$"..."`!).',
+        code: `[LoggerMessage(Level = LogLevel.Information, Message = "Order {Id} done")]
+static partial void LogOrderDone(ILogger log, int id);`,
+        takeaway: 'Traces (`ActivitySource`) + Metrics (`Meter`) + `[LoggerMessage]` = native zero-bloat observability.',
+      },
+      {
+        heading: '2. `.NET Aspire` & `/alive` vs. `/health` Probes',
+        body: '`.NET Aspire` orchestrates Postgres, Redis, and services in C# with a built-in OTel dashboard. `AddServiceDefaults()` keeps **Liveness (`/alive`)** self-only and puts DB/Redis checks in **Readiness (`/health`)** so a brief DB blip never triggers a Kubernetes CrashLoop storm!',
+        code: `builder.AddServiceDefaults(); // OTel + Resilience + /health & /alive!`,
+        takeaway: 'Never check external DBs in `/alive` Liveness — put dependency checks in `/health` Readiness.',
+      },
+      {
+        heading: '3. `Testcontainers` & `BenchmarkDotNet`',
+        body: 'EF Core’s `InMemoryDatabase` skips real SQL rules and constraints. Run `WebApplicationFactory<Program>` against real ephemeral Postgres/Redis containers with **Testcontainers**, and verify allocation wins using **BenchmarkDotNet** (`[MemoryDiagnoser]`).',
+        code: `[MemoryDiagnoser]
+public class SpanBenchmarks { ... }`,
+        takeaway: 'Test against real containerized databases and prove perf claims with BenchmarkDotNet in Release mode.',
+      },
+    ],
+    forgeCheck: {
+      question: 'Why should Kubernetes Liveness probes (`/alive`) NOT include a Postgres database health check?',
+      options: [
+        'Because Postgres cannot respond to HTTP GET',
+        'Because a brief Postgres blip would cause Kubernetes to kill and restart every healthy API pod simultaneously (CrashLoop storm)',
+        'Because `/alive` only runs in Development mode',
+      ],
+      correctIndex: 1,
+      explanation: 'Principal-level mastery! Keep `/alive` self-only and put DB checks in `/health` — you forged the Legendary OTel Tracer Lens!',
+    },
+    tool: {
+      districtId: 'observability-aspire',
+      name: 'OTel Tracer Lens',
+      rarity: 'Legendary',
+      powerKind: 'hint-boost',
+      perkTitle: 'End-to-End Trace X-Ray',
+      perkDescription: 'Illuminates architectural clues and distributed root-cause hints across all 16 districts!',
+      color: '#FACC15',
+    },
+  },
 };
 
 export const ALL_ARCHITECT_TOOLS: ArchitectTool[] = Object.values(DISTRICT_LESSONS).map(

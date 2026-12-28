@@ -71,6 +71,14 @@ function renderDiagram(id: DistrictId, cue: string, step: number) {
       return <EfCoreDiagram cue={cue} />;
     case 'zero-alloc-express':
       return <ZeroAllocDiagram cue={cue} step={step} />;
+    case 'resilience-bastion':
+      return <ResilienceDiagram cue={cue} />;
+    case 'grpc-streaming-hub':
+      return <GrpcStreamingDiagram cue={cue} />;
+    case 'microservices-mesh':
+      return <MicroservicesMeshDiagram cue={cue} />;
+    case 'observability-aspire':
+      return <ObservabilityAspireDiagram cue={cue} />;
   }
 }
 
@@ -628,6 +636,160 @@ const ZeroAllocDiagram: React.FC<{ cue: string; step: number }> = ({ cue }) => {
           Native AOT + Source Generators: &lt;15ms cold start, zero reflection!
         </div>
       )}
+    </div>
+  );
+};
+
+/* 13. RESILIENCE & RATE-LIMITING BASTION — Circuit Breaker + Jittered Retry Pipeline */
+const ResilienceDiagram: React.FC<{ cue: string }> = ({ cue }) => {
+  const isOpen = cue === 'res-breaker-open';
+  const isJitter = cue === 'res-jitter';
+  const isRate = cue === 'res-ratelimit';
+
+  const stages = [
+    { name: 'Total Timeout', detail: '10s Outer Cap', tone: 'purple' },
+    { name: 'Retry + Jitter', detail: isJitter ? '1.8s → 4.3s → 7.9s' : 'Max 3 Tries', tone: 'amber' },
+    { name: 'Circuit Breaker', detail: isOpen ? 'OPEN · Fail Fast!' : 'Closed (Healthy)', tone: isOpen ? 'rose' : 'emerald' },
+    { name: 'Attempt Timeout', detail: '2s Per Call', tone: 'cyan' },
+  ];
+
+  return (
+    <div className="space-y-2.5 text-xs font-mono">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {stages.map((s) => (
+          <div
+            key={s.name}
+            className={`rounded-xl p-2.5 border ${
+              s.tone === 'rose'
+                ? 'bg-rose-950/55 border-rose-400 text-rose-100'
+                : s.tone === 'amber'
+                  ? 'bg-amber-950/35 border-amber-400/60 text-amber-100'
+                  : s.tone === 'emerald'
+                    ? 'bg-emerald-950/35 border-emerald-400/50 text-emerald-100'
+                    : 'bg-slate-900/85 border-cyan-500/40 text-cyan-100'
+            }`}
+          >
+            <div className="text-[10px] font-bold">{s.name}</div>
+            <div className="text-[11px] font-extrabold mt-1">{s.detail}</div>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-lg bg-slate-900/80 border border-slate-800 px-3 py-1.5 text-[11px] flex items-center justify-between">
+        <span className="text-slate-300">
+          {isRate ? 'Inbound Token Bucket Limiter:' : 'Idempotency-Key + Jitter Guard:'}
+        </span>
+        <span className={isOpen ? 'text-rose-300 font-bold' : 'text-emerald-300 font-bold'}>
+          {isRate ? 'Burst OK · Excess → 429' : isOpen ? 'Protecting Downstream (0ms fail-fast)' : 'No Thundering Herd ✓'}
+        </span>
+      </div>
+    </div>
+  );
+};
+
+/* 14. gRPC & REAL-TIME STREAMING HUB — Protobuf vs JSON + Bi-Di HTTP/2 + SignalR */
+const GrpcStreamingDiagram: React.FC<{ cue: string }> = ({ cue }) => {
+  const isDeadline = cue === 'grpc-deadline';
+  const isSignalR = cue === 'grpc-signalr';
+
+  return (
+    <div className="space-y-2.5 text-xs font-mono">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div className="rounded-xl bg-cyan-950/40 border border-cyan-400/50 p-2.5 space-y-1">
+          <div className="text-[10px] text-cyan-300 font-bold">Internal: gRPC (HTTP/2 + Protobuf)</div>
+          <div className="text-white font-bold">28 B binary (vs 142 B JSON!)</div>
+          <div className="text-[10px] text-emerald-300">
+            {isDeadline ? '⚠ Deadline 2000ms propagated on wire!' : 'Bi-Di Stream · Single Multiplexed Conn'}
+          </div>
+        </div>
+        <div
+          className={`rounded-xl p-2.5 border space-y-1 ${
+            isSignalR
+              ? 'bg-emerald-950/45 border-emerald-400/70'
+              : 'bg-slate-900/85 border-purple-500/40'
+          }`}
+        >
+          <div className="text-[10px] text-purple-300 font-bold">Edge Push: SignalR + Redis Backplane</div>
+          <div className="text-white font-bold">Pod 1 ↔ Redis ↔ Pod 2..4</div>
+          <div className="text-[10px] text-cyan-300">Live WebSockets to 20,000 Browsers ✓</div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* 15. MICROSERVICES & EVENT MESH — Transactional Outbox + HybridCache Stampede Shield */
+const MicroservicesMeshDiagram: React.FC<{ cue: string }> = ({ cue }) => {
+  const isDual = cue === 'ms-dualwrite';
+  const isCache = cue === 'ms-hybridcache';
+
+  return (
+    <div className="space-y-2.5 text-xs font-mono">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div
+          className={`rounded-xl p-2.5 border space-y-1 ${
+            isDual
+              ? 'bg-rose-950/55 border-rose-400 text-rose-100'
+              : 'bg-emerald-950/35 border-emerald-400/60 text-emerald-100'
+          }`}
+        >
+          <div className="text-[10px] font-bold uppercase">
+            {isDual ? '🚨 Dual-Write Crash Risk' : '✓ Atomic SQL Transactional Outbox'}
+          </div>
+          <div className="font-bold text-white">
+            {isDual ? 'SQL Saved ✓ · Broker Lost ✗' : 'Orders + OutboxMessages (1 ACID Tx)'}
+          </div>
+          <div className="text-[10px] opacity-85">Relay → Kafka → Idempotent Inbox ✓</div>
+        </div>
+
+        <div
+          className={`rounded-xl p-2.5 border space-y-1 ${
+            isCache
+              ? 'bg-purple-950/55 border-purple-400 text-purple-100'
+              : 'bg-slate-900/85 border-slate-700 text-slate-200'
+          }`}
+        >
+          <div className="text-[10px] font-bold text-purple-300 uppercase">.NET 9 HybridCache Shield</div>
+          <div className="font-bold text-white">500 Misses → 1 SQL Query!</div>
+          <div className="text-[10px] text-cyan-300">L1 In-Memory + L2 Redis + Tag Evict</div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* 16. OBSERVABILITY & ASPIRE OBSERVATORY — Distributed Trace Waterfall + K8s Probes */
+const ObservabilityAspireDiagram: React.FC<{ cue: string }> = ({ cue }) => {
+  const isAspire = cue === 'obs-aspire';
+  const spans = [
+    { label: 'API Gateway', ms: '185ms', left: '0%', width: '100%', color: 'bg-cyan-500/70' },
+    { label: 'OrderSvc', ms: '142ms', left: '12%', width: '76%', color: 'bg-purple-500/75' },
+    { label: 'gRPC Inventory', ms: '48ms', left: '22%', width: '28%', color: 'bg-emerald-500/75' },
+    { label: 'Postgres SQL', ms: '64ms', left: '52%', width: '34%', color: 'bg-amber-400/85' },
+  ];
+
+  return (
+    <div className="space-y-2 text-xs font-mono">
+      <div className="space-y-1.5">
+        {spans.map((s) => (
+          <div key={s.label} className="grid grid-cols-12 items-center gap-2 text-[10px]">
+            <span className="col-span-4 text-slate-300 truncate">{s.label}</span>
+            <div className="col-span-6 h-3 rounded bg-slate-900 relative overflow-hidden">
+              <div
+                className={`absolute top-0 bottom-0 rounded ${s.color}`}
+                style={{ left: s.left, width: s.width }}
+              />
+            </div>
+            <span className="col-span-2 text-right text-amber-300">{s.ms}</span>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-lg bg-slate-900/80 border border-slate-800 px-3 py-1.5 text-[10px] flex flex-wrap justify-between gap-2 text-slate-300">
+        <span>
+          <strong className={isAspire ? 'text-cyan-300' : 'text-slate-200'}>/alive:</strong> Self-Only ·{' '}
+          <strong className={isAspire ? 'text-emerald-300' : 'text-slate-200'}>/health:</strong> DB + Redis
+        </span>
+        <span className="text-amber-300">[LoggerMessage] = 0 B alloc</span>
+      </div>
     </div>
   );
 };

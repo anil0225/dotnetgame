@@ -302,6 +302,11 @@ function reducer(state: PlayerState, action: Action): PlayerState {
         nextDistricts['linq-factory'] = { ...nextDistricts['linq-factory'], unlocked: true };
       } else if (action.tier === 2) {
         nextDistricts['clr-gc-island'] = { ...nextDistricts['clr-gc-island'], unlocked: true };
+      } else if (action.tier === 3) {
+        nextDistricts['resilience-bastion'] = {
+          ...nextDistricts['resilience-bastion'],
+          unlocked: true,
+        };
       }
       return {
         ...state,
@@ -433,6 +438,7 @@ interface GameContextValue {
 }
 
 export function getArchitectTitle(xp: number, bossesDefeated: number): string {
+  if (xp >= 5800 || bossesDefeated >= 4) return 'Cloud Staff .NET Architect';
   if (xp >= 4200 || bossesDefeated >= 3) return 'Principal .NET Architect';
   if (xp >= 2600 || bossesDefeated >= 2) return 'Runtime Sentinel';
   if (xp >= 1400 || bossesDefeated >= 1) return 'Pattern Artisan';

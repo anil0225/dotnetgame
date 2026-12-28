@@ -3,6 +3,7 @@ import {
   PlayerState,
   SnapshotDiff,
   SnapshotFile,
+  Tier,
 } from '../types/game';
 
 const APP_VERSION = '1.0.0';
@@ -272,7 +273,7 @@ export function smartMergeStates(
     placementCompleted: current.placementCompleted || incoming.placementCompleted,
     placementTier:
       incoming.placementTier && current.placementTier
-        ? (Math.max(incoming.placementTier, current.placementTier) as 1 | 2 | 3)
+        ? (Math.max(incoming.placementTier, current.placementTier) as Tier)
         : incoming.placementTier || current.placementTier,
     welcomeDismissed: current.welcomeDismissed || incoming.welcomeDismissed,
     defeatedBossTiers: Array.from(
@@ -280,7 +281,7 @@ export function smartMergeStates(
         ...(current.defeatedBossTiers || []),
         ...(incoming.defeatedBossTiers || []),
       ])
-    ) as (1 | 2 | 3)[],
+    ) as Tier[],
     earnedToolIds: Array.from(
       new Set([
         ...(current.earnedToolIds || []),

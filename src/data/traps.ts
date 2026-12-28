@@ -1,4 +1,4 @@
-import { DistrictId } from '../types/game';
+import { DistrictId, Tier } from '../types/game';
 
 export interface RadarPillar {
   id: string;
@@ -16,11 +16,13 @@ export const RADAR_PILLARS: RadarPillar[] = [
   { id: 'clr-gc', label: 'CLR & Garbage Collector', shortLabel: 'CLR/GC', districts: ['clr-gc-island'] },
   { id: 'aspnet-ef', label: 'ASP.NET & EF Core', shortLabel: 'Web/EF', districts: ['aspnet-gateway', 'efcore-vault'] },
   { id: 'perf-aot', label: 'Zero-Alloc & AOT', shortLabel: 'Span/AOT', districts: ['zero-alloc-express'] },
+  { id: 'resilience-grpc', label: 'Resilience & gRPC', shortLabel: 'Polly/gRPC', districts: ['resilience-bastion', 'grpc-streaming-hub'] },
+  { id: 'cloud-otel', label: 'Microservices & OTel', shortLabel: 'Mesh/OTel', districts: ['microservices-mesh', 'observability-aspire'] },
 ];
 
 export interface DotNetTrap {
   id: string;
-  tier: 1 | 2 | 3;
+  tier: Tier;
   districtId: DistrictId;
   title: string;
   trapCode: string;
@@ -190,5 +192,59 @@ export const DOTNET_TRAPS: DotNetTrap[] = [
     trapCode: `JsonSerializer.Serialize(dto); // Slow & breaks AOT trimming!`,
     safeCode: `JsonSerializer.Serialize(dto, AppJsonContext.Default.OrderDto);`,
     whyItMatters: 'Roslyn `[JsonSerializable]` Source Generators emit fast, zero-reflection code compatible with Native AOT.',
+  },
+  {
+    id: 'trap-19',
+    tier: 4,
+    districtId: 'resilience-bastion',
+    title: 'Retrying Non-Idempotent POST Without Idempotency Key or Jitter',
+    trapCode: `// Synchronized retries + duplicate card charges!\nopt.Retry.UseJitter = false;\nawait http.PostAsJsonAsync("/charges", body);`,
+    safeCode: `opt.Retry.UseJitter = true;\nreq.Headers.Add("Idempotency-Key", order.Id.ToString());`,
+    whyItMatters: 'Jitter stops thundering-herd retry storms; an order-scoped `Idempotency-Key` prevents duplicate side effects.',
+  },
+  {
+    id: 'trap-20',
+    tier: 4,
+    districtId: 'grpc-streaming-hub',
+    title: 'Creating `GrpcChannel` Per Request & Omitting Deadlines',
+    trapCode: `using var ch = GrpcChannel.ForAddress(url); // New TCP+TLS!\nawait new StockClient(ch).GetAsync(req); // No deadline!`,
+    safeCode: `// DI: services.AddGrpcClient<StockClient>(...);\nawait _client.GetAsync(req, deadline: DateTime.UtcNow.AddSeconds(2));`,
+    whyItMatters: 'Pooling channels via `Grpc.Net.ClientFactory` multiplexes HTTP/2; wire deadlines stop cascading hangs.',
+  },
+  {
+    id: 'trap-21',
+    tier: 4,
+    districtId: 'grpc-streaming-hub',
+    title: 'Scaling SignalR Across Pods Without a Backplane',
+    trapCode: `builder.Services.AddSignalR(); // Pod A misses Pod B clients!`,
+    safeCode: `builder.Services.AddSignalR()\n  .AddStackExchangeRedis(redisConn);`,
+    whyItMatters: 'Without a Redis Backplane or Azure SignalR Service, real-time broadcasts only reach sockets on the local pod.',
+  },
+  {
+    id: 'trap-22',
+    tier: 4,
+    districtId: 'microservices-mesh',
+    title: 'Dual-Writing SQL + Message Broker Directly',
+    trapCode: `await db.SaveChangesAsync(ct);\n// Pod crash here -> Ghost order with no event!\nawait bus.PublishAsync(new OrderPlaced(order.Id));`,
+    safeCode: `db.Orders.Add(order);\ndb.OutboxMessages.Add(OutboxMessage.From(evt));\nawait db.SaveChangesAsync(ct); // 1 atomic SQL tx!`,
+    whyItMatters: 'The Transactional Outbox commits state and event atomically, then relays events reliably with idempotent consumers.',
+  },
+  {
+    id: 'trap-23',
+    tier: 4,
+    districtId: 'microservices-mesh',
+    title: 'Redis Cache Stampede on Hot Key Expiry',
+    trapCode: `var val = await redis.GetStringAsync(key);\nif (val is null) val = await LoadSqlAsync(); // 500x SQL hit!`,
+    safeCode: `var val = await hybridCache.GetOrCreateAsync(\n  key, async ct => await LoadSqlAsync(ct), cancellationToken: ct);`,
+    whyItMatters: '`.NET 9 HybridCache` coalesces concurrent misses into 1 backend query and layers L1 RAM + L2 Redis.',
+  },
+  {
+    id: 'trap-24',
+    tier: 4,
+    districtId: 'observability-aspire',
+    title: 'Interpolated Log Strings & DB Checks in `/alive` Liveness',
+    trapCode: `logger.LogInfo($"Order {id} failed"); // Allocates & unstructured!\napp.MapHealthChecks("/alive"); // Kills pods on DB blip!`,
+    safeCode: `LogOrderFailed(logger, id); // [LoggerMessage] source-gen\n// Keep /alive self-only; put DB checks in /health Readiness!`,
+    whyItMatters: '`[LoggerMessage]` eliminates log allocations and preserves queryable fields; isolating `/alive` prevents K8s CrashLoop storms.',
   },
 ];

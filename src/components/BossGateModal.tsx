@@ -38,8 +38,10 @@ export const BossGateModal: React.FC<BossGateModalProps> = ({
 
   const defeatedTiers = state.defeatedBossTiers || [];
   const earnedTools = state.earnedToolIds || [];
-  const hasPrism = earnedTools.includes('oop-citadel');
-  const hasCloak = earnedTools.includes('design-patterns');
+  const hasPrism =
+    earnedTools.includes('oop-citadel') || earnedTools.includes('grpc-streaming-hub');
+  const hasCloak =
+    earnedTools.includes('design-patterns') || earnedTools.includes('resilience-bastion');
   const hasSpanBlade = earnedTools.includes('zero-alloc-express');
 
   const startBoss = (boss: TierBoss) => {
@@ -131,7 +133,7 @@ export const BossGateModal: React.FC<BossGateModalProps> = ({
 
         <div className="flex-1 overflow-y-auto p-5">
           {!activeBoss ? (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {TIER_BOSSES.map((boss) => {
                 const slain = defeatedTiers.includes(boss.tier);
                 return (

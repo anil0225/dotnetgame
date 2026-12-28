@@ -9,6 +9,7 @@ import {
   Trophy,
   X,
 } from 'lucide-react';
+import { TIER_BOSSES } from '../data/bosses';
 import { DISTRICT_MAP } from '../data/districts';
 import { RADAR_PILLARS } from '../data/traps';
 import { computeDistrictHealth } from '../engine/sm2';
@@ -92,7 +93,7 @@ export const RadarModal: React.FC<RadarModalProps> = ({
               .NET Mastery Radar
             </h2>
             <p className="text-xs text-slate-400">
-              Live 8-pillar skill telemetry factoring in 3D labs, missions, and SM-2 memory freshness.
+              Live {RADAR_PILLARS.length}-pillar skill telemetry factoring in 3D labs, missions, and SM-2 memory freshness.
             </p>
           </div>
           <button
@@ -128,7 +129,7 @@ export const RadarModal: React.FC<RadarModalProps> = ({
                 <Shield className="w-3.5 h-3.5 text-rose-400" /> Bosses Slain
               </div>
               <div className="font-mono text-lg font-extrabold text-rose-300 mt-0.5">
-                {(state.defeatedBossTiers || []).length} / 3
+                {(state.defeatedBossTiers || []).length} / {TIER_BOSSES.length}
               </div>
             </div>
             <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3">

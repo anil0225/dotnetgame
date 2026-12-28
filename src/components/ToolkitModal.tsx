@@ -42,7 +42,7 @@ export const ToolkitModal: React.FC<ToolkitModalProps> = ({
           <div>
             <h2 className="font-display text-base sm:text-lg font-bold tracking-wider uppercase text-amber-200 flex items-center gap-2">
               <Wrench className="w-5 h-5 text-amber-400" />
-              Architect’s Toolkit ({earned.size} / 12 Forged)
+              Architect’s Toolkit ({earned.size} / {ALL_ARCHITECT_TOOLS.length} Forged)
             </h2>
             <p className="text-xs text-slate-400">
               Complete each district’s <strong className="text-cyan-300">Learn &amp; Earn</strong> lesson to forge permanent .NET tools that power up Missions, Boss Gates, and Crisis Mode!

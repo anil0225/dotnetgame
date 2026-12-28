@@ -65,8 +65,8 @@ export const OverworldHud: React.FC<OverworldHudProps> = ({ onSelectDistrict }) 
         {open && (
           <div className="p-2.5 space-y-2">
             {/* Tier Filter Pills */}
-            <div className="grid grid-cols-4 gap-1">
-              {(['all', 1, 2, 3] as const).map((t) => (
+            <div className="grid grid-cols-5 gap-1">
+              {(['all', 1, 2, 3, 4] as const).map((t) => (
                 <button
                   key={String(t)}
                   type="button"
@@ -80,7 +80,7 @@ export const OverworldHud: React.FC<OverworldHudProps> = ({ onSelectDistrict }) 
                       : 'bg-slate-900/70 text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  {t === 'all' ? 'All (12)' : `Tier ${t}`}
+                  {t === 'all' ? `All (${DISTRICTS.length})` : `T${t}`}
                 </button>
               ))}
             </div>

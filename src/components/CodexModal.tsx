@@ -73,7 +73,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
       `# DotNetQuest 3D — Personal .NET Mastery Cheat-Sheet`,
       `Exported for **${state.playerName}** on ${new Date().toISOString().slice(0, 10)}`,
       '',
-      '## 12 Runtime Districts & Notes',
+      `## ${DISTRICTS.length} Runtime Districts & Notes`,
       '',
     ];
 
@@ -94,7 +94,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
       lines.push('');
     }
 
-    lines.push('## 18 Classic .NET Traps vs. Safe Idioms', '');
+    lines.push(`## ${DOTNET_TRAPS.length} Classic .NET Traps vs. Safe Idioms`, '');
     for (const tr of DOTNET_TRAPS) {
       lines.push(`### ${tr.title} (Tier ${tr.tier})`);
       lines.push(`- **Why it matters:** ${tr.whyItMatters}`);
@@ -125,7 +125,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
               .NET Visual Codex &amp; Idioms
             </h2>
             <p className="text-xs text-slate-400">
-              12 District handbooks, 18 Trap vs. Safe production .NET idioms, personal notes, and Markdown export.
+              {DISTRICTS.length} District handbooks, {DOTNET_TRAPS.length} Trap vs. Safe production .NET idioms, personal notes, and Markdown export.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -161,7 +161,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <BookOpen className="w-3.5 h-3.5" /> Handbook (12)
+              <BookOpen className="w-3.5 h-3.5" /> Handbook ({DISTRICTS.length})
             </button>
             <button
               type="button"
@@ -191,7 +191,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
           </div>
 
           <div className="flex gap-1">
-            {(['all', 1, 2, 3] as const).map((t) => (
+            {(['all', 1, 2, 3, 4] as const).map((t) => (
               <button
                 key={String(t)}
                 type="button"

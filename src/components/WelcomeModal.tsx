@@ -34,10 +34,10 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
               <Sparkles className="w-3.5 h-3.5" /> Welcome to the .NET Runtime Memory Palace
             </div>
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-white tracking-wide">
-              Master .NET From Basics to CLR Internals
+              Master .NET From Basics to Distributed Cloud
             </h2>
             <p className="text-xs text-slate-300">
-              12 interactive 3D districts · Live C# step simulators · 3-Shield Tier Bosses · SM-2 Spaced Repetition · 100% local &amp; portable cross-device snapshots.
+              16 interactive 3D districts · Live C# &amp; Cloud simulators · 4 Tier Bosses · SM-2 Spaced Repetition · 100% local &amp; portable snapshots.
             </p>
           </div>
           <button
@@ -55,7 +55,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
             <div className="rounded-xl bg-slate-900/80 border border-amber-500/35 p-3">
               <div className="text-amber-300 font-bold mb-0.5">1. Learn &amp; Forge Tools</div>
               <p className="text-slate-400 text-[11px]">
-                Read bite-sized visual lessons first and forge 12 real .NET Tools (50/50 Prism, GC Bug Scanner, +10s Anchor, +25% Span Blade).
+                Read bite-sized visual lessons first and forge 16 real .NET Tools (50/50 Prism, GC &amp; Outbox Scanners, +10s Anchor, +25% Span Blade).
               </p>
             </div>
             <div className="rounded-xl bg-slate-900/80 border border-slate-800 p-3">
@@ -90,7 +90,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   <Map className="w-4 h-4 text-cyan-400" /> Starting Fresh (Tier 1)
                 </div>
                 <p className="text-[11px] text-slate-300">
-                  Begin at Type Foundry and light up all 12 districts step-by-step.
+                  Begin at Type Foundry and light up all 16 districts step-by-step.
                 </p>
               </button>
 
@@ -106,7 +106,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   <GraduationCap className="w-4 h-4 text-purple-400" /> Experienced .NET Dev
                 </div>
                 <p className="text-[11px] text-slate-300">
-                  Take a 6-question Placement Quiz to unlock Tier 2 or Tier 3 immediately.
+                  Take an 8-question Placement Quiz to unlock Tier 2, 3, or 4 immediately.
                 </p>
               </button>
 
@@ -138,7 +138,7 @@ export const WelcomeModal: React.FC<WelcomeModalProps> = ({
                   <Compass className="w-4 h-4 text-emerald-400" /> Open 3D Free-Roam
                 </div>
                 <p className="text-[11px] text-slate-300">
-                  Unlock all 12 floating islands immediately for open visual exploration.
+                  Unlock all 16 floating islands immediately for open visual exploration.
                 </p>
               </button>
             </div>

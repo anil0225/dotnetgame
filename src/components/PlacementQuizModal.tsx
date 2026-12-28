@@ -37,7 +37,7 @@ export const PlacementQuizModal: React.FC<PlacementQuizModalProps> = ({
       (sum, item, i) => sum + (next[i] === item.correctIndex ? 1 : 0),
       0
     );
-    const placedTier: Tier = score >= 5 ? 3 : score >= 3 ? 2 : 1;
+    const placedTier: Tier = score >= 7 ? 4 : score >= 5 ? 3 : score >= 3 ? 2 : 1;
     setFinishedTier(placedTier);
     dispatch({ type: 'APPLY_PLACEMENT', tier: placedTier });
     sfx.unlock();
@@ -53,7 +53,7 @@ export const PlacementQuizModal: React.FC<PlacementQuizModalProps> = ({
               .NET Skill Placement Diagnostic
             </h2>
             <p className="text-xs text-slate-400">
-              6 quick questions to place you at Tier 1, 2, or 3 and unlock districts matching your experience.
+              {PLACEMENT_QUESTIONS.length} quick questions to place you at Tier 1–4 and unlock districts matching your experience.
             </p>
           </div>
           <button

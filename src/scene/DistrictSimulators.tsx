@@ -18,6 +18,12 @@ import {
   EfCoreVaultSim,
   ZeroAllocExpressSim,
 } from './simulators/Tier3Simulators';
+import {
+  GrpcStreamingSim,
+  MicroservicesMeshSim,
+  ObservabilityAspireSim,
+  ResilienceBastionSim,
+} from './simulators/Tier4Simulators';
 
 interface SimulatorProps {
   districtId: DistrictId;
@@ -90,6 +96,26 @@ export const DISTRICT_VISUAL_LEGENDS: Record<DistrictId, string[]> = {
     'Electric Bullet Train = Zero-Alloc Span<T> Slice',
     'Overhead Halo Turbine = Native AOT Compiler',
   ],
+  'resilience-bastion': [
+    'Fortress Shield Dome = Circuit Breaker (Closed/Open)',
+    'Staggered Orbs = Exponential Retry + Jitter',
+    'Front Gold Cylinders = Token Bucket Rate Limiter',
+  ],
+  'grpc-streaming-hub': [
+    'Twin Monoliths = HTTP/2 Client & Server',
+    'Dual Fiber Arcs = Bi-Directional Protobuf Stream',
+    'Overhead Halo = SignalR Multi-Pod Broadcast',
+  ],
+  'microservices-mesh': [
+    'Center Chest Altar = Atomic SQL + Transactional Outbox',
+    'Translucent Ring = .NET 9 HybridCache Stampede Shield',
+    '3 Hex Nodes = Order / Payment / Inventory Services',
+  ],
+  'observability-aspire': [
+    'Classical Observatory = .NET Aspire AppHost Core',
+    'Golden Astrolabe = OpenTelemetry ActivitySource',
+    '4 Glowing Bars = Distributed Trace Span Waterfall',
+  ],
 };
 
 export const DistrictSimulator: React.FC<SimulatorProps> = ({
@@ -152,5 +178,13 @@ export const DistrictSimulator: React.FC<SimulatorProps> = ({
       return <EfCoreVaultSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
     case 'zero-alloc-express':
       return <ZeroAllocExpressSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
+    case 'resilience-bastion':
+      return <ResilienceBastionSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
+    case 'grpc-streaming-hub':
+      return <GrpcStreamingSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
+    case 'microservices-mesh':
+      return <MicroservicesMeshSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
+    case 'observability-aspire':
+      return <ObservabilityAspireSim cue={visualCue} accent={accentColor} active={isSelected} actionPulse={actionPulse} paused={paused} />;
   }
 };

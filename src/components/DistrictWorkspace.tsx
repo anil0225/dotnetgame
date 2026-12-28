@@ -153,21 +153,24 @@ export const DistrictWorkspace: React.FC<DistrictWorkspaceProps> = ({
 
   return (
     <aside
-      className={`fixed z-20 blueprint-glass flex flex-col transition-all duration-300 ${containerGeometry}`}
+      className={`fixed z-20 pointer-events-auto blueprint-glass flex flex-col transition-all duration-300 ${containerGeometry}`}
     >
       {/* Header */}
       <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
-            onClick={() => {
+            aria-label="Return to 3D Overworld"
+            onClick={(e) => {
+              e.stopPropagation();
               sfx.click();
               onClose();
             }}
-            className="p-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 shrink-0"
+            className="px-2 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700/70 text-slate-200 flex items-center gap-1 text-xs font-semibold shrink-0"
             title="Return to 3D Overworld"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Map</span>
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">

@@ -27,6 +27,10 @@ export const DISTRICT_LIVE_ACTION_LABEL: Record<DistrictId, string> = {
   'aspnet-gateway': 'Trigger 401 Barrier',
   'efcore-vault': 'Toggle AsNoTracking()',
   'zero-alloc-express': 'Boost Native AOT Rail',
+  'resilience-bastion': 'Trip Circuit Breaker',
+  'grpc-streaming-hub': 'Pulse Bi-Di HTTP/2 Stream',
+  'microservices-mesh': 'Commit Outbox Relay',
+  'observability-aspire': 'Fire Distributed Trace',
 };
 
 export const CRISIS_INCIDENTS: CrisisIncident[] = [
@@ -197,5 +201,61 @@ export const CRISIS_INCIDENTS: CrisisIncident[] = [
       { label: 'Mark `Animal` as `sealed`', isCorrect: false },
     ],
     resolutionNote: '`override` updates the vtable slot; `new` merely hides the base method.',
+  },
+  {
+    id: 'cr-13',
+    districtId: 'resilience-bastion',
+    severity: 'P0 CRITICAL',
+    alertTitle: 'Retry Storm Knocked Recovering Payments Offline',
+    telemetry: '3,000 API pods are retrying POST /charges in synchronized waves with UseJitter=false!',
+    visualCue: 'res-breaker-open',
+    options: [
+      { label: 'Enable Polly v8 UseJitter=true, Circuit Breaker & Idempotency-Key', isCorrect: true },
+      { label: 'Increase MaxRetryAttempts to 50 with 0ms delay', isCorrect: false },
+      { label: 'Disable AttemptTimeout so calls wait forever', isCorrect: false },
+    ],
+    resolutionNote: 'Jitter breaks up thundering herds, Circuit Breaker protects downstream, and Idempotency-Key prevents double charges!',
+  },
+  {
+    id: 'cr-14',
+    districtId: 'grpc-streaming-hub',
+    severity: 'P0 CRITICAL',
+    alertTitle: 'SignalR Live Updates Missing for 75% of Users',
+    telemetry: 'Scaled API to 4 Kubernetes pods — broadcasts only reach users on the same pod!',
+    visualCue: 'grpc-signalr',
+    options: [
+      { label: 'Attach a Redis Backplane (or Azure SignalR) to AddSignalR()', isCorrect: true },
+      { label: 'Create a new GrpcChannel inside every controller call', isCorrect: false },
+      { label: 'Register the SignalR Hub as Singleton', isCorrect: false },
+    ],
+    resolutionNote: 'A Redis Backplane fans SignalR group broadcasts out across every Kubernetes pod.',
+  },
+  {
+    id: 'cr-15',
+    districtId: 'microservices-mesh',
+    severity: 'P0 CRITICAL',
+    alertTitle: 'Dual-Write Ghost Orders & Redis Cache Stampede',
+    telemetry: 'Pod crashed between Postgres commit & Kafka publish; 600 misses slammed SQL on key expiry!',
+    visualCue: 'ms-outbox',
+    options: [
+      { label: 'Adopt Transactional Outbox + .NET 9 HybridCache stampede shield', isCorrect: true },
+      { label: 'Put kafka.PublishAsync() inside a finally block', isCorrect: false },
+      { label: 'Replace Postgres with EF Core InMemoryDatabase', isCorrect: false },
+    ],
+    resolutionNote: 'Outbox commits state + event atomically in SQL; HybridCache coalesces concurrent misses into 1 DB read!',
+  },
+  {
+    id: 'cr-16',
+    districtId: 'observability-aspire',
+    severity: 'P0 CRITICAL',
+    alertTitle: 'Kubernetes CrashLoopBackOff Storm During DB Failover',
+    telemetry: '10-second Postgres failover caused /alive Liveness probe to kill all 24 API pods!',
+    visualCue: 'obs-aspire',
+    options: [
+      { label: 'Keep /alive self-only and move Postgres check to /health Readiness', isCorrect: true },
+      { label: 'Log errors using $"DB failed {ex}" string interpolation', isCorrect: false },
+      { label: 'Disable OpenTelemetry ActivitySource tracing', isCorrect: false },
+    ],
+    resolutionNote: 'Readiness pauses traffic cleanly during DB failover without killing healthy API pods!',
   },
 ];

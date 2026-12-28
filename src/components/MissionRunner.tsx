@@ -100,12 +100,14 @@ const PredictView: React.FC<{
     isCompleted ? 'correct' : 'idle'
   );
 
-  const hasPrism = earnedToolIds.includes('oop-citadel');
+  const hasPrism =
+    earnedToolIds.includes('oop-citadel') || earnedToolIds.includes('grpc-streaming-hub');
   const hasHintTool =
     earnedToolIds.includes('type-foundry') ||
     earnedToolIds.includes('generics-arena') ||
     earnedToolIds.includes('di-hub') ||
-    earnedToolIds.includes('efcore-vault');
+    earnedToolIds.includes('efcore-vault') ||
+    earnedToolIds.includes('observability-aspire');
 
   const activatePrism = () => {
     if (!hasPrism || eliminatedIdx !== null || status === 'correct') return;
@@ -388,7 +390,8 @@ const BugFixView: React.FC<{
     isCompleted ? 'correct' : 'idle'
   );
 
-  const hasScanner = earnedToolIds.includes('clr-gc-island');
+  const hasScanner =
+    earnedToolIds.includes('clr-gc-island') || earnedToolIds.includes('microservices-mesh');
   const lineFound = selectedLine === mission.bugLineIndex;
 
   const handleSelectLine = (idx: number) => {

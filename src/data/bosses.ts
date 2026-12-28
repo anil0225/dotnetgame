@@ -198,4 +198,59 @@ void Handle(string id) => _cache[id] = new byte[90_000];`,
       },
     ],
   },
+  {
+    tier: 4,
+    name: 'The Distributed Cascade Titan',
+    epithet: 'Cloud Boss · Resilience, gRPC, Microservices & OTel',
+    accentColor: '#EC4899',
+    xpReward: 550,
+    lore: 'Shatter all three shields of distributed cloud survival — Retry Storms & Idempotency, Dual-Write Outbox & HybridCache Stampedes, and gRPC Deadlines & OpenTelemetry — to earn the Cloud Staff Architect Sigil!',
+    shields: [
+      {
+        shieldNumber: 1,
+        shieldName: 'Shield I: Resilience & Retry Storms',
+        prompt: 'During a brief payment outage, 4,000 API pods retry `POST /charges` simultaneously with fixed backoff and no `Idempotency-Key`. What two disasters strike?',
+        code: `// Retrying POST /charges without Jitter or Idempotency-Key`,
+        options: [
+          'HTTP/2 automatically deduplicates all 4,000 POST bodies',
+          'A synchronized thundering herd knocks the recovering service offline AND retries can double-charge customers',
+          'Polly v8 converts POST into GET on retry',
+          'Circuit breakers only work on gRPC, not HTTP',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Always enable `UseJitter = true` + Circuit Breakers (`AddStandardResilienceHandler()`) AND attach a deterministic `Idempotency-Key` on retried mutations!',
+      },
+      {
+        shieldNumber: 2,
+        shieldName: 'Shield II: Outbox & Cache Stampedes',
+        prompt: 'OrderService commits to Postgres, then crashes before publishing to Kafka — meanwhile 500 concurrent requests miss a hot expired Redis key and crush SQL. Pick the complete modern .NET fix:',
+        code: `// Eliminating Dual-Write Ghost Orders + Redis Cache Stampede`,
+        options: [
+          'Publish to Kafka inside a `finally` block and disable Redis',
+          'Use the Transactional Outbox (Order + OutboxMessage in 1 SQL tx + idempotent Inbox consumers) AND `.NET 9 HybridCache.GetOrCreateAsync` stampede protection',
+          'Switch Postgres to EF Core `UseInMemoryDatabase()`',
+          'Wrap both Postgres and Kafka inside a C# `lock(_obj)`',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Transactional Outbox makes state + event atomic in SQL, while `.NET 9 HybridCache` coalesces 500 simultaneous cache misses into a single backend query!',
+      },
+      {
+        shieldNumber: 3,
+        shieldName: 'Shield III: gRPC, Probes & Telemetry',
+        prompt: 'Your microservices run on Kubernetes with gRPC internal calls and OpenTelemetry. Which production configuration is 100% sound?',
+        code: `// Production Cloud-Native .NET Checklist`,
+        options: [
+          'Check Postgres inside `/alive` Liveness probe, omit gRPC deadlines, and log via `$"Order {id}"`',
+          'Propagate gRPC `deadline`s, keep `/alive` self-only (DB checks in `/health` Readiness), log via `[LoggerMessage]`, and trace end-to-end with `ActivitySource`',
+          'Create a brand-new `GrpcChannel` per request and renumber `.proto` tags each release',
+          'Run SignalR across 6 pods without a backplane and benchmark in Debug mode',
+        ],
+        correctIndex: 1,
+        explanation:
+          'Propagated gRPC deadlines stop wasted downstream work, separated `/alive` vs `/health` probes prevent K8s CrashLoop storms, and `[LoggerMessage]` + OpenTelemetry keep observability fast and crystal-clear!',
+      },
+    ],
+  },
 ];

@@ -365,7 +365,7 @@ const GameShell: React.FC = () => {
         <div className="fixed top-[64px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto max-w-[94vw]">
           <div className="blueprint-glass rounded-2xl px-2.5 py-1.5 flex flex-wrap items-center justify-center gap-1.5 text-xs">
             <div className="flex items-center gap-1">
-              {(['all', 1, 2, 3] as const).map((preset) => (
+              {(['all', 1, 2, 3, 4] as const).map((preset) => (
                 <button
                   key={String(preset)}
                   type="button"
@@ -380,7 +380,7 @@ const GameShell: React.FC = () => {
                       : 'bg-slate-900/70 text-slate-300 hover:text-white'
                   }`}
                 >
-                  {preset === 'all' ? 'All 12' : `Tier ${preset}`}
+                  {preset === 'all' ? 'All 16' : `Tier ${preset}`}
                 </button>
               ))}
             </div>
@@ -543,7 +543,7 @@ const GameShell: React.FC = () => {
           onEnableFreeRoam={() => {
             closeWelcome();
             if (!state.settings.freeRoam) dispatch({ type: 'TOGGLE_FREE_ROAM' });
-            notify('Free-Roam enabled — explore all 12 .NET districts freely!');
+            notify('Free-Roam enabled — explore all 16 .NET districts freely!');
           }}
           onClose={closeWelcome}
         />
